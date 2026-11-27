@@ -1,4 +1,4 @@
-using UsipipoVpn.Core;
+﻿using UsipipoVpn.Core;
 
 namespace UsipipoVpn.Core.Tests;
 
@@ -18,6 +18,7 @@ public class TunnelCommandsTests
     [InlineData("a&calc")]
     [InlineData("..\\evil")]
     [InlineData("a/b")]
+    [InlineData("abc\n")]
     [InlineData("nombre-demasiado-largo-de-33-chars-xx")]
     public void ValidName_Rechaza(string name) => Assert.False(TunnelCommands.IsValidName(name));
 
@@ -25,8 +26,8 @@ public class TunnelCommandsTests
     public void Install_UsaRutaEntreComillas()
     {
         var c = TunnelCommands.Install(@"C:\Users\x y\usipipo.conf");
-        Assert.Equal("wireguard.exe", c.File);
-        Assert.Equal("/installtunnelservice \"C:\\Users\\x y\\usipipo.conf\"", c.Arguments);
+        Assert.Equal("usipipo-engine.exe", c.File);
+        Assert.Equal("/install \"C:\\Users\\x y\\usipipo.conf\"", c.Arguments);
     }
 
     [Fact]
@@ -39,11 +40,7 @@ public class TunnelCommandsTests
 
     [Fact]
     public void Uninstall_UsaNombre() =>
-        Assert.Equal("/uninstalltunnelservice usipipo", TunnelCommands.Uninstall("usipipo").Arguments);
-
-    [Fact]
-    public void Dump_UsaWg() =>
-        Assert.Equal(("wg.exe", "show usipipo dump"), (TunnelCommands.Dump("usipipo").File, TunnelCommands.Dump("usipipo").Arguments));
+        Assert.Equal(("usipipo-engine.exe", "/uninstall usipipo"), (TunnelCommands.Uninstall("usipipo").File, TunnelCommands.Uninstall("usipipo").Arguments));
 
     [Fact]
     public void Uninstall_NombreInvalido_Lanza() =>
@@ -52,4 +49,22 @@ public class TunnelCommandsTests
     [Fact]
     public void ServiceName_EsElDeWireGuard() =>
         Assert.Equal("WireGuardTunnel$usipipo", TunnelCommands.ServiceName("usipipo"));
+}
+
+public class SafeNameTests
+{
+    [Theory]
+    [InlineData("wg0-client-demo", "wg0-client-demo")]
+    [InlineData("mi vpn (casa)", "mi-vpn-casa")]
+    [InlineData("a&calc  \"x\"", "a-calc-x")]
+    [InlineData("ñandú", "and")]
+    [InlineData("---", "usipipo")]
+    [InlineData("", "usipipo")]
+    [InlineData("nombre-demasiado-largo-de-33-chars-xx", "nombre-demasiado-largo-de-33-cha")]
+    public void SafeName_SiempreDevuelveUnNombreValido(string stem, string expected)
+    {
+        var name = TunnelCommands.SafeName(stem);
+        Assert.Equal(expected, name);
+        Assert.True(TunnelCommands.IsValidName(name));
+    }
 }

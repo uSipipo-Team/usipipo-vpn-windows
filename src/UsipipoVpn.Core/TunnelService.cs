@@ -8,21 +8,25 @@ public interface IProcessRunner
     Task<RunResult> RunAsync(Command command, bool elevated, CancellationToken ct = default);
 }
 
-public sealed record WireGuardPaths(string WireGuardExe, string WgExe);
-
-public static class WireGuardLocator
+/// <summary>Localiza el motor propio instalado en una carpeta protegida (solo admin puede escribir ahi).</summary>
+public static class EngineLocator
 {
-    /// <summary>Busca la instalación oficial de WireGuard; null si falta alguno de los dos ejecutables.</summary>
-    public static WireGuardPaths? Find(string programFiles, Func<string, bool> fileExists)
+    public const string ExeName = "usipipo-engine.exe";
+
+    /// <summary>Carpeta protegida donde se instala el motor (bajo Program Files: solo admin escribe ahi).</summary>
+    public static string InstallDir(string programFiles) => Path.Combine(programFiles, "uSipipo VPN", "engine");
+
+    /// <summary>Ruta del exe si el motor esta completo (exe + tunnel.dll + wireguard.dll); null si falta algo.</summary>
+    public static string? Find(string programFiles, Func<string, bool> fileExists)
     {
-        var dir = Path.Combine(programFiles, "WireGuard");
-        var wireguard = Path.Combine(dir, "wireguard.exe");
-        var wg = Path.Combine(dir, "wg.exe");
-        return fileExists(wireguard) && fileExists(wg) ? new WireGuardPaths(wireguard, wg) : null;
+        var dir = InstallDir(programFiles);
+        var exe = Path.Combine(dir, ExeName);
+        return fileExists(exe) && fileExists(Path.Combine(dir, "tunnel.dll")) && fileExists(Path.Combine(dir, "wireguard.dll"))
+            ? exe : null;
     }
 }
 
-/// <summary>Conecta/desconecta instalando el servicio de túnel de WireGuard y lee las estadísticas.</summary>
+/// <summary>Conecta/desconecta con el motor propio (crea/borra el servicio del túnel).</summary>
 /// <remarks>Los errores solo incluyen el código de salida: la salida de los procesos puede contener claves.</remarks>
 public sealed class TunnelService(IProcessRunner runner)
 {
@@ -32,11 +36,9 @@ public sealed class TunnelService(IProcessRunner runner)
     public Task DisconnectAsync(string name, CancellationToken ct = default) =>
         RunOrThrow(TunnelCommands.Uninstall(name), ct);
 
-    public async Task<WgStats> GetStatsAsync(string name, CancellationToken ct = default)
-    {
-        var r = await runner.RunAsync(TunnelCommands.Dump(name), elevated: true, ct);
-        return r.ExitCode == 0 ? WgDump.Parse(r.Output) : throw Failed(r.ExitCode);
-    }
+    /// <summary>Copia el motor a la carpeta protegida (pide UAC). Se hace una vez, antes de la primera conexión.</summary>
+    public Task InstallEngineAsync(string sourceDir, string destDir, CancellationToken ct = default) =>
+        RunOrThrow(EngineInstall.CopyCommand(sourceDir, destDir), ct);
 
     private async Task RunOrThrow(Command cmd, CancellationToken ct)
     {
@@ -44,5 +46,5 @@ public sealed class TunnelService(IProcessRunner runner)
         if (r.ExitCode != 0) throw Failed(r.ExitCode);
     }
 
-    private static InvalidOperationException Failed(int code) => new($"WireGuard terminó con código {code}.");
+    private static InvalidOperationException Failed(int code) => new($"El motor del túnel terminó con código {code}.");
 }

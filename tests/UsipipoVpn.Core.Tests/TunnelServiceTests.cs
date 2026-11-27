@@ -20,7 +20,7 @@ public class TunnelServiceTests
         var r = new FakeRunner();
         await new TunnelService(r).ConnectAsync(@"C:\t\usipipo.conf");
         var (cmd, elevated) = Assert.Single(r.Calls);
-        Assert.Equal("wireguard.exe", cmd.File);
+        Assert.Equal("usipipo-engine.exe", cmd.File);
         Assert.True(elevated);
     }
 
@@ -39,38 +39,42 @@ public class TunnelServiceTests
     {
         var r = new FakeRunner();
         await new TunnelService(r).DisconnectAsync("usipipo");
-        Assert.Equal("/uninstalltunnelservice usipipo", r.Calls[0].Cmd.Arguments);
+        Assert.Equal("/uninstall usipipo", r.Calls[0].Cmd.Arguments);
         Assert.True(r.Calls[0].Elevated);
     }
 
     [Fact]
-    public async Task GetStats_ParseaElDump()
+    public async Task InstallEngine_CopiaConElevacion()
     {
-        var dump = "priv\tpub\t51820\toff\nPEER\t(none)\t1.2.3.4:5\t0.0.0.0/0\t0\t10\t20\toff\n";
-        var stats = await new TunnelService(new FakeRunner(output: dump)).GetStatsAsync("usipipo");
-        Assert.Equal(10, stats.TotalRx);
-        Assert.Equal(20, stats.TotalTx);
+        var r = new FakeRunner();
+        await new TunnelService(r).InstallEngineAsync(@"C:\App\engine", @"C:\Program Files\uSipipo VPN\engine");
+        var (cmd, elevated) = Assert.Single(r.Calls);
+        Assert.Equal("powershell.exe", cmd.File);
+        Assert.True(elevated);
     }
 
     [Fact]
-    public async Task GetStats_Fallo_Lanza()
+    public async Task InstallEngine_CodigoDistintoDeCero_Lanza()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new TunnelService(new FakeRunner(exit: 1)).GetStatsAsync("usipipo"));
+        var r = new FakeRunner(exit: 1223);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new TunnelService(r).InstallEngineAsync(@"C:\a", @"C:\b"));
+        Assert.Contains("1223", ex.Message);
     }
 }
 
-public class WireGuardLocatorTests
+public class EngineLocatorTests
 {
-    [Fact]
-    public void Find_Instalado_DevuelveRutas()
-    {
-        var p = WireGuardLocator.Find(@"C:\Program Files", _ => true);
-        Assert.Equal(@"C:\Program Files\WireGuard\wireguard.exe", p?.WireGuardExe);
-        Assert.Equal(@"C:\Program Files\WireGuard\wg.exe", p?.WgExe);
-    }
+    private const string Exe = @"C:\Program Files\uSipipo VPN\engine\usipipo-engine.exe";
 
     [Fact]
-    public void Find_FaltaUnExe_DevuelveNulo() =>
-        Assert.Null(WireGuardLocator.Find(@"C:\Program Files", f => f.EndsWith("wg.exe")));
+    public void Find_MotorCompleto_DevuelveLaRutaDelExe() =>
+        Assert.Equal(Exe, EngineLocator.Find(@"C:\Program Files", _ => true));
+
+    [Theory]
+    [InlineData("usipipo-engine.exe")]
+    [InlineData("tunnel.dll")]
+    [InlineData("wireguard.dll")]
+    public void Find_FaltaUnaPieza_DevuelveNulo(string missing) =>
+        Assert.Null(EngineLocator.Find(@"C:\Program Files", f => !f.EndsWith(missing)));
 }
