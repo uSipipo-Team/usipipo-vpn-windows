@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="UsipipoVpn.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="360">
+        <FontIcon Glyph="&#xE72E;" FontSize="64" HorizontalAlignment="Center" />
+        <TextBlock
+            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+            Style="{StaticResource TitleTextBlockStyle}"
+            HorizontalAlignment="Center"
+            TextWrapping="Wrap"
+            TextAlignment="Center" />
+        <TextBlock
+            Text="{x:Bind ViewModel.ConfName, Mode=OneWay}"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            HorizontalAlignment="Center" />
+        <Button
+            Content="Importar configuración…"
+            HorizontalAlignment="Stretch"
+            IsEnabled="{x:Bind ViewModel.CanUse, Mode=OneTime}"
+            Click="Import_Click" />
+        <Button
+            Content="{x:Bind ViewModel.ActionLabel, Mode=OneWay}"
+            Style="{StaticResource AccentButtonStyle}"
+            HorizontalAlignment="Stretch"
+            Command="{x:Bind ViewModel.ToggleCommand}" />
+    </StackPanel>
+</Page>

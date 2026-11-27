@@ -1,15 +1,9 @@
 using Microsoft.UI.Xaml;
-
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+using Microsoft.UI.Xaml.Controls;
 
 namespace UsipipoVpn;
 
-/// <summary>
-/// The application window. This hosts a Frame that displays pages. Add your
-/// UI and logic to MainPage.xaml / MainPage.xaml.cs instead of here so you
-/// can use Page features such as navigation events and the Loaded lifecycle.
-/// </summary>
+/// <summary>Ventana principal: barra de título, navegación lateral y el marco que aloja las páginas.</summary>
 public sealed partial class MainWindow : Window
 {
     public MainWindow()
@@ -18,10 +12,20 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-
         AppWindow.SetIcon("Assets/AppIcon.ico");
 
-        // Navigate the root frame to the main page on startup.
-        RootFrame.Navigate(typeof(MainPage));
+        Nav.SelectedItem = Nav.MenuItems[0];
+    }
+
+    // SelectionChanged (no ItemInvoked): es la forma fiable de navegar con NavigationView.
+    private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        var page = (args.SelectedItem as NavigationViewItem)?.Tag switch
+        {
+            "home" => typeof(HomePage),
+            "about" => typeof(AboutPage),
+            _ => null,
+        };
+        if (page is not null) ContentFrame.Navigate(page);
     }
 }

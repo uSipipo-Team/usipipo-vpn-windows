@@ -42,7 +42,15 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+
+        var paths = Core.WireGuardLocator.Find(
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists);
+        Home = new ViewModels.HomeViewModel(
+            paths is null ? null : new Core.TunnelService(new Services.ProcessRunner(paths)));
     }
+
+    /// <summary>ViewModel de Inicio, único para toda la sesión.</summary>
+    public static ViewModels.HomeViewModel Home { get; private set; } = null!;
 
     /// <summary>
     /// Invoked when the application is launched.
