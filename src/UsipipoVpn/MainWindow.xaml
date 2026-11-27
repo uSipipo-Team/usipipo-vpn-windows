@@ -29,6 +29,11 @@
             SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Inicio" Icon="Home" Tag="home" />
+                <NavigationViewItem Content="Rutas" Tag="routes">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE826;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="Acerca de" Icon="Help" Tag="about" />

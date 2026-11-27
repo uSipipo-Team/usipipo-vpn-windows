@@ -23,6 +23,7 @@ public sealed partial class MainWindow : Window
         var page = (args.SelectedItem as NavigationViewItem)?.Tag switch
         {
             "home" => typeof(HomePage),
+            "routes" => typeof(RoutesPage),
             "about" => typeof(AboutPage),
             _ => null,
         };

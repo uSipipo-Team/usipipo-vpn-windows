@@ -45,12 +45,16 @@ public partial class App : Application
 
         var paths = Core.WireGuardLocator.Find(
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists);
+        Routes = new ViewModels.RoutesViewModel();
         Home = new ViewModels.HomeViewModel(
-            paths is null ? null : new Core.TunnelService(new Services.ProcessRunner(paths)));
+            paths is null ? null : new Core.TunnelService(new Services.ProcessRunner(paths)), Routes);
     }
 
     /// <summary>ViewModel de Inicio, único para toda la sesión.</summary>
     public static ViewModels.HomeViewModel Home { get; private set; } = null!;
+
+    /// <summary>ViewModel de Rutas, único para toda la sesión (Inicio lo lee al conectar).</summary>
+    public static ViewModels.RoutesViewModel Routes { get; private set; } = null!;
 
     /// <summary>
     /// Invoked when the application is launched.
