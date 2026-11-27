@@ -46,6 +46,13 @@ public partial class RoutesViewModel : ObservableObject
     [RelayCommand]
     private void Remove(string entry) => Entries.Remove(entry);
 
+    /// <summary>Carga lo guardado en la sesión anterior; descarta destinos que ya no sean válidos.</summary>
+    public void Restore(int modeIndex, IEnumerable<string> entries)
+    {
+        ModeIndex = modeIndex;
+        foreach (var entry in entries.Where(IsValid)) Entries.Add(entry);
+    }
+
     /// <summary>Calcula el AllowedIPs; resuelve los dominios fuera del hilo de la interfaz.</summary>
     public Task<string> BuildAllowedIpsAsync(string? endpoint)
     {

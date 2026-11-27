@@ -49,6 +49,16 @@ public partial class App : Application
         Home = new ViewModels.HomeViewModel(
             paths is null ? null : new Core.TunnelService(new Services.ProcessRunner(paths)), Routes, Log);
 
+        // Se restaura la sesión anterior ANTES de suscribir el guardado, para no reescribir el archivo al cargar.
+        var saved = Services.StateStore.Load();
+        Routes.Restore(saved.ModeIndex, saved.Entries);
+        if (saved.ConfPath is { } conf && File.Exists(conf)) Home.ConfPath = conf;
+
+        void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath));
+        Routes.Entries.CollectionChanged += (_, _) => Save();
+        Routes.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Routes.ModeIndex)) Save(); };
+        Home.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Home.ConfPath)) Save(); };
+
         Log.Info("Aplicación iniciada");
         if (paths is null) Log.Warn("WireGuard no está instalado: no se puede conectar");
     }
