@@ -4,6 +4,7 @@
 # Todo fijado: version + hash. Si algo no coincide, se detiene.
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\fetch-engine.ps1
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'   # sin esto Invoke-WebRequest (PS 5.1) tarda una eternidad en archivos grandes
 $root  = Split-Path -Parent $PSScriptRoot
 $work  = Join-Path $root '.engine-tmp'
 $out   = Join-Path $root 'engine\amd64'
@@ -23,8 +24,12 @@ $llvmSha = 'DD4C67D98959479C7BE2FB6709BA074475991590848CB9D0EB2620BE06B182E1'
 New-Item -ItemType Directory -Force $work, $out | Out-Null
 
 function Get-Pinned([string]$url, [string]$sha, [string]$dest) {
-    if (-not (Test-Path $dest)) { Invoke-WebRequest $url -OutFile $dest -UseBasicParsing }
-    if ((Get-FileHash $dest -Algorithm SHA256).Hash -ne $sha) { Remove-Item $dest -Force; throw "hash distinto al fijado: $url" }
+    $ok = (Test-Path $dest) -and ((Get-FileHash $dest -Algorithm SHA256).Hash -eq $sha)
+    if (-not $ok) {   # falta o quedo incompleto: se baja de nuevo y se verifica
+        curl.exe -fL --retry 3 -sS -o $dest $url   # curl.exe viene con Windows 11; Invoke-WebRequest no escribia nada en archivos grandes
+        if ($LASTEXITCODE -ne 0) { Remove-Item $dest -Force -ErrorAction SilentlyContinue; throw "descarga fallida: $url" }
+        if ((Get-FileHash $dest -Algorithm SHA256).Hash -ne $sha) { Remove-Item $dest -Force; throw "hash distinto al fijado: $url" }
+    }
 }
 
 # 1) wireguard.dll (driver) - zip oficial, hash fijado + firma Authenticode de WireGuard LLC
