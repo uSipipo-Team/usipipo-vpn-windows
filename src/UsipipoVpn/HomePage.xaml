@@ -17,6 +17,10 @@
             Style="{StaticResource CaptionTextBlockStyle}"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             HorizontalAlignment="Center" />
+        <TextBlock
+            Text="{x:Bind ViewModel.Traffic, Mode=OneWay}"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            HorizontalAlignment="Center" />
         <Button
             Content="Importar configuración…"
             HorizontalAlignment="Stretch"

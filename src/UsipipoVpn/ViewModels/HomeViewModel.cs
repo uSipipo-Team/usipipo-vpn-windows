@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UsipipoVpn.Core;
@@ -19,7 +20,30 @@ public partial class HomeViewModel(TunnelService? tunnel) : ObservableObject
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
 
+    [ObservableProperty]
+    public partial string Traffic { get; set; } = "";
+
+    private TrafficSample? last;
+
     public bool CanUse => tunnel is not null;
+
+    /// <summary>Lee los contadores del adaptador del túnel (mismo nombre que el .conf). No requiere admin ni toca claves.</summary>
+    public void Tick()
+    {
+        if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; return; }
+
+        var name = Path.GetFileNameWithoutExtension(ConfPath);
+        var nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == name);
+        if (nic is null) return; // shortcut: el adaptador tarda en aparecer tras conectar; se reintenta en el siguiente tick
+
+        var s = nic.GetIPStatistics();
+        var now = new TrafficSample(s.BytesReceived, s.BytesSent, DateTimeOffset.UtcNow);
+        var rate = last is { } p ? TrafficSample.RateBetween(p, now) : default;
+        last = now;
+
+        Traffic = $"↓ {TrafficSample.FormatBytes(now.RxBytes)} ({TrafficSample.FormatBytes(rate.RxPerSecond)}/s)   " +
+                  $"↑ {TrafficSample.FormatBytes(now.TxBytes)} ({TrafficSample.FormatBytes(rate.TxPerSecond)}/s)";
+    }
 
     public string ConfName => ConfPath is null ? "Sin configuración" : Path.GetFileName(ConfPath);
 

@@ -13,6 +13,13 @@ public sealed partial class HomePage : Page
     public HomePage()
     {
         InitializeComponent();
+
+        // Sondeo de 1 s solo mientras la página está visible (consumo mínimo).
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(1);
+        timer.Tick += (_, _) => ViewModel.Tick();
+        Loaded += (_, _) => timer.Start();
+        Unloaded += (_, _) => timer.Stop();
     }
 
     private async void Import_Click(object sender, RoutedEventArgs e)
