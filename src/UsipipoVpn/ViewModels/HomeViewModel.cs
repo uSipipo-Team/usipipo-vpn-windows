@@ -48,6 +48,23 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
                   $"↑ {TrafficSample.FormatBytes(now.TxBytes)} ({TrafficSample.FormatBytes(rate.TxPerSecond)}/s)";
     }
 
+    /// <summary>Al reabrir la app: si el túnel de la configuración recordada sigue activo, refleja "Conectado" y recupera su .conf temporal para borrarlo al desconectar.</summary>
+    public void SyncWithAdapter()
+    {
+        if (ConfPath is null || IsConnected) return;
+
+        var name = TunnelName;
+        var up = NetworkInterface.GetAllNetworkInterfaces()
+            .Any(n => n.Name == name && n.OperationalStatus == OperationalStatus.Up);
+        if (!up) return;
+
+        var temp = Path.Combine(Services.SecureRunDir.Dir, name + ".conf");
+        if (File.Exists(temp)) tempConf = temp;
+        IsConnected = true;
+        Status = "Conectado";
+        log.Info($"Túnel «{name}» ya activo al abrir la aplicación");
+    }
+
     public string ConfName => ConfPath is null ? "Sin configuración" : Path.GetFileName(ConfPath);
 
     public string ActionLabel => IsConnected ? "Desconectar" : "Conectar";

@@ -57,6 +57,7 @@ public partial class App : Application
         Home.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Home.ConfPath)) Save(); };
 
         Services.SecureRunDir.CleanOrphans();
+        Home.SyncWithAdapter();
 
         Log.Info("Aplicación iniciada");
         if (Core.EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists) is null)
