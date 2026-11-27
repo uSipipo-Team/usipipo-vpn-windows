@@ -20,12 +20,11 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- Las demás secciones (Rutas, Registros, Ajustes) se añaden en sus fases. -->
         <NavigationView
             x:Name="Nav"
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
-            IsSettingsVisible="False"
+            IsSettingsVisible="True"
             SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Inicio" Icon="Home" Tag="home" />
@@ -34,6 +33,7 @@
                         <FontIcon Glyph="&#xE826;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="Registros" Icon="Document" Tag="logs" />
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="Acerca de" Icon="Help" Tag="about" />

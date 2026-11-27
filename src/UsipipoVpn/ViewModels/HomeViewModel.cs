@@ -5,7 +5,7 @@ using UsipipoVpn.Core;
 
 namespace UsipipoVpn.ViewModels;
 
-public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes) : ObservableObject
+public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes, LogBuffer log) : ObservableObject
 {
     private string? tempConf;
 
@@ -65,17 +65,21 @@ public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes
             if (IsConnected)
             {
                 Status = "Desconectando…";
+                log.Info($"Desconectando «{name}»");
                 await tunnel.DisconnectAsync(name);
                 DeleteTempConf();
                 IsConnected = false;
                 Status = "Desconectado";
+                log.Info("Desconectado");
             }
             else
             {
                 Status = "Conectando…";
+                log.Info($"Conectando «{name}» ({(routes.IsFullTunnel ? "todo el tráfico" : "con rutas personalizadas")})");
                 await tunnel.ConnectAsync(await PrepareConfAsync(ConfPath));
                 IsConnected = true;
                 Status = "Conectado";
+                log.Info("Conectado");
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or FormatException)
@@ -83,11 +87,13 @@ public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes
             // El mensaje del Core nunca incluye salida de procesos ni claves.
             if (!IsConnected) DeleteTempConf();
             Status = ex.Message;
+            log.Error(ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             if (!IsConnected) DeleteTempConf();
             Status = "No se pudo leer o escribir la configuración.";
+            log.Error(Status);
         }
         finally
         {

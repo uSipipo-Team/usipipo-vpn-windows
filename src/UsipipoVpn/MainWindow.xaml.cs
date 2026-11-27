@@ -20,10 +20,11 @@ public sealed partial class MainWindow : Window
     // SelectionChanged (no ItemInvoked): es la forma fiable de navegar con NavigationView.
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        var page = (args.SelectedItem as NavigationViewItem)?.Tag switch
+        var page = args.IsSettingsSelected ? typeof(SettingsPage) : (args.SelectedItem as NavigationViewItem)?.Tag switch
         {
             "home" => typeof(HomePage),
             "routes" => typeof(RoutesPage),
+            "logs" => typeof(LogsPage),
             "about" => typeof(AboutPage),
             _ => null,
         };

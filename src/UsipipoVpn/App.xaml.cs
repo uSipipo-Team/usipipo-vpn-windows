@@ -47,8 +47,14 @@ public partial class App : Application
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists);
         Routes = new ViewModels.RoutesViewModel();
         Home = new ViewModels.HomeViewModel(
-            paths is null ? null : new Core.TunnelService(new Services.ProcessRunner(paths)), Routes);
+            paths is null ? null : new Core.TunnelService(new Services.ProcessRunner(paths)), Routes, Log);
+
+        Log.Info("Aplicación iniciada");
+        if (paths is null) Log.Warn("WireGuard no está instalado: no se puede conectar");
     }
+
+    /// <summary>Registro de eventos en memoria, compartido por toda la sesión (página Registros).</summary>
+    public static Core.LogBuffer Log { get; } = new(500);
 
     /// <summary>ViewModel de Inicio, único para toda la sesión.</summary>
     public static ViewModels.HomeViewModel Home { get; private set; } = null!;
@@ -64,6 +70,7 @@ public partial class App : Application
     {
         Window = new MainWindow();
         DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        Services.ThemeSetting.Apply(Services.ThemeSetting.Load());
         Window.Activate();
     }
 }
