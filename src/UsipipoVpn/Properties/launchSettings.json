@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "UsipipoVpn (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "UsipipoVpn (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

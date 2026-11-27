@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UsipipoVpn.Core/UsipipoVpn.Core.csproj" />
+    <Project Path="src/UsipipoVpn/UsipipoVpn.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UsipipoVpn.Core.Tests/UsipipoVpn.Core.Tests.csproj" />
+  </Folder>
+</Solution>

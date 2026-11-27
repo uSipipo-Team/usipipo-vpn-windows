@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # TODO antes de subir: fijar cada acción por SHA de commit (supply chain), no por etiqueta.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Versión calculada
+        id: ver
+        shell: pwsh
+        run: '"v=$(./scripts/next-version.ps1)" >> $env:GITHUB_OUTPUT'
+      - name: Restore (bloqueado por packages.lock.json)
+        run: dotnet restore UsipipoVpn.slnx --locked-mode
+      - name: Build
+        run: dotnet build UsipipoVpn.slnx -c Release --no-restore -p:Version=${{ steps.ver.outputs.v }} -warnaserror
+      - name: Tests
+        run: dotnet test tests/UsipipoVpn.Core.Tests -c Release --no-build
+      - name: Auditoría de vulnerabilidades NuGet
+        shell: pwsh
+        run: |
+          $o = dotnet list UsipipoVpn.slnx package --vulnerable --include-transitive 2>&1 | Out-String
+          $o
+          if ($o -match 'has the following vulnerable packages') { exit 1 }

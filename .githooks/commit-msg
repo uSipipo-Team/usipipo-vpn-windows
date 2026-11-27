@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# commit-msg: exige Conventional Commits (de ello depende scripts/next-version.ps1).
+# Activar una vez por clon: git config core.hooksPath .githooks
+first_line=$(head -n1 "$1")
+re='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?!?: .+'
+case "$first_line" in Merge\ *|Revert\ *) exit 0 ;; esac
+if ! printf '%s' "$first_line" | grep -Eq "$re"; then
+  echo "Commit rechazado: usa Conventional Commits, p. ej. 'feat(tunel): añadir split por sitios'" >&2
+  exit 1
+fi

@@ -1,0 +1,19 @@
+<Project>
+  <!-- Ajustes comunes. La versión real la inyecta la release (scripts/next-version.sh -> -p:Version=X.Y.Z). -->
+  <PropertyGroup>
+    <Version>0.0.0-dev</Version>
+    <Authors>uSipipo-Team; TASALO-TEAM</Authors>
+    <Product>uSipipo VPN</Product>
+    <Copyright>uSipipo-Team y TASALO-TEAM</Copyright>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- Supply chain: dependencias fijadas por packages.lock.json; la CI restaura en modo bloqueado. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+</Project>

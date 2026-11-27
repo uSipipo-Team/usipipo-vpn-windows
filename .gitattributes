@@ -1,0 +1,18 @@
+# Final de línea: LF en todo lo que ejecuta bash (hooks, scripts de CI). Con
+# core.autocrlf=true (valor de sistema en esta máquina) un hook con CRLF no arranca.
+* text=auto
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.cs text eol=lf
+*.xaml text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.slnx text eol=lf
+*.json text eol=lf
+
+*.png binary
+*.ico binary
+*.jpg binary

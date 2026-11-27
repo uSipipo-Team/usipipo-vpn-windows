@@ -1,0 +1,49 @@
+# .NET / WinUI
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+coverage/
+AppPackages/
+BundleArtifacts/
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.appxupload
+*.nupkg
+*.binlog
+
+# SECRETOS: nunca al repo. Un .conf de WireGuard lleva la clave privada.
+*.conf
+!tests/fixtures/*.conf
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer
+*.snk
+.env
+.env.*
+!.env.example
+secrets/
+
+# Herramientas de agentes (instaladas localmente; igual que usipipo-vpn y tasalo)
+/.claude/
+/.agents/
+/.skills/
+/.trae/
+graphify-out/
+skills-lock.json
+
+# HANDOFF.md es borrador de traspaso entre sesiones: no se versiona.
+# El registro durable vive en docs/registro/ (si se versiona).
+/HANDOFF.md
+
+# Temporales y SO
+_tmp/
+*.log
+.DS_Store
+Thumbs.db
