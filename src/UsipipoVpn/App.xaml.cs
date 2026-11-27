@@ -43,11 +43,8 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        var paths = Core.WireGuardLocator.Find(
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists);
         Routes = new ViewModels.RoutesViewModel();
-        Home = new ViewModels.HomeViewModel(
-            paths is null ? null : new Core.TunnelService(new Services.ProcessRunner(paths)), Routes, Log);
+        Home = new ViewModels.HomeViewModel(new Core.TunnelService(new Services.ProcessRunner()), Routes, Log);
 
         // Se restaura la sesión anterior ANTES de suscribir el guardado, para no reescribir el archivo al cargar.
         var saved = Services.StateStore.Load();
@@ -60,7 +57,8 @@ public partial class App : Application
         Home.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Home.ConfPath)) Save(); };
 
         Log.Info("Aplicación iniciada");
-        if (paths is null) Log.Warn("WireGuard no está instalado: no se puede conectar");
+        if (Core.EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists) is null)
+            Log.Info("El motor del túnel se instalará al conectar por primera vez (pide permiso de administrador)");
     }
 
     /// <summary>Registro de eventos en memoria, compartido por toda la sesión (página Registros).</summary>

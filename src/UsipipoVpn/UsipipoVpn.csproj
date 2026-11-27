@@ -33,6 +33,11 @@
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
+  <!-- Motor del tunel (lo genera scripts\fetch-engine.ps1; no se versiona). Va como contenido: la app lo copia a Program Files al conectar. -->
+  <ItemGroup Condition="Exists('..\..\engine\amd64\usipipo-engine.exe')">
+    <Content Include="..\..\engine\amd64\*" Link="engine\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!--
     Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
     Tools extension to be activated for this project even if the Windows App SDK Nuget

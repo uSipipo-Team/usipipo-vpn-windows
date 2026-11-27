@@ -5,12 +5,12 @@ using UsipipoVpn.Core;
 
 namespace UsipipoVpn.ViewModels;
 
-public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes, LogBuffer log) : ObservableObject
+public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes, LogBuffer log) : ObservableObject
 {
     private string? tempConf;
 
     [ObservableProperty]
-    public partial string Status { get; set; } = tunnel is null ? "WireGuard no está instalado" : "Desconectado";
+    public partial string Status { get; set; } = "Desconectado";
 
     [ObservableProperty]
     public partial string? ConfPath { get; set; }
@@ -27,14 +27,15 @@ public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes
 
     private TrafficSample? last;
 
-    public bool CanUse => tunnel is not null;
+    /// <summary>Nombre del túnel = nombre del .conf saneado (el motor crea el adaptador con ese nombre).</summary>
+    private string TunnelName => TunnelCommands.SafeName(Path.GetFileNameWithoutExtension(ConfPath));
 
-    /// <summary>Lee los contadores del adaptador del túnel (mismo nombre que el .conf). No requiere admin ni toca claves.</summary>
+    /// <summary>Lee los contadores del adaptador del túnel. No requiere admin ni toca claves.</summary>
     public void Tick()
     {
         if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; return; }
 
-        var name = Path.GetFileNameWithoutExtension(ConfPath);
+        var name = TunnelName;
         var nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == name);
         if (nic is null) return; // shortcut: el adaptador tarda en aparecer tras conectar; se reintenta en el siguiente tick
 
@@ -56,12 +57,12 @@ public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes
     [RelayCommand]
     private async Task ToggleAsync()
     {
-        if (tunnel is null || IsBusy || ConfPath is null) return;
+        if (IsBusy || ConfPath is null) return;
 
         IsBusy = true;
         try
         {
-            var name = Path.GetFileNameWithoutExtension(ConfPath);
+            var name = TunnelName;
             if (IsConnected)
             {
                 Status = "Desconectando…";
@@ -74,6 +75,7 @@ public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes
             }
             else
             {
+                await EnsureEngineAsync();
                 Status = "Conectando…";
                 log.Info($"Conectando «{name}» ({(routes.IsFullTunnel ? "todo el tráfico" : "con rutas personalizadas")})");
                 await tunnel.ConnectAsync(await PrepareConfAsync(ConfPath));
@@ -101,19 +103,30 @@ public partial class HomeViewModel(TunnelService? tunnel, RoutesViewModel routes
         }
     }
 
-    // Sin excepciones de ruta, se usa el .conf original. Si no, se genera uno temporal con el AllowedIPs calculado
-    // (mismo nombre de archivo = mismo nombre de túnel). Contiene la clave privada: carpeta protegida y borrado al desconectar.
-    // shortcut: si la app se cierra conectada, el temporal queda en ProgramData\uSipipoVpn\run hasta la próxima desconexión.
+    // El motor solo acepta un .conf de ProgramData\uSipipoVpn\run (carpeta protegida), así que SIEMPRE se genera un temporal
+    // (nombre saneado = nombre del túnel; con el AllowedIPs calculado si hay rutas). Contiene la clave privada: se borra al desconectar.
+    // shortcut: si la app se cierra conectada, el temporal queda en esa carpeta hasta la próxima desconexión.
     private async Task<string> PrepareConfAsync(string confPath)
     {
-        if (routes.IsFullTunnel) return confPath;
-
         var cfg = WgConfig.Parse(await File.ReadAllTextAsync(confPath));
-        var allowed = await routes.BuildAllowedIpsAsync(cfg.Peers.FirstOrDefault()?.Endpoint);
+        if (!routes.IsFullTunnel)
+            cfg = cfg.WithAllowedIps(await routes.BuildAllowedIpsAsync(cfg.Peers.FirstOrDefault()?.Endpoint));
 
-        tempConf = Path.Combine(Services.SecureRunDir.Ensure(), Path.GetFileName(confPath));
-        await File.WriteAllTextAsync(tempConf, cfg.WithAllowedIps(allowed).Serialize());
+        tempConf = Path.Combine(Services.SecureRunDir.Ensure(), TunnelName + ".conf");
+        await File.WriteAllTextAsync(tempConf, cfg.Serialize());
         return tempConf;
+    }
+
+    // Primera conexión en esta máquina: copia el motor (exe + 2 DLL) a Program Files con UAC.
+    private async Task EnsureEngineAsync()
+    {
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (EngineLocator.Find(programFiles, File.Exists) is not null) return;
+
+        Status = "Instalando el motor del túnel…";
+        log.Info("Instalando el motor del túnel (permiso de administrador)");
+        await tunnel.InstallEngineAsync(Path.Combine(AppContext.BaseDirectory, "engine"), EngineLocator.InstallDir(programFiles));
+        log.Info("Motor del túnel instalado");
     }
 
     private void DeleteTempConf()

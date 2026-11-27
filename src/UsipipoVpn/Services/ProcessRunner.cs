@@ -5,10 +5,10 @@ using UsipipoVpn.Core;
 namespace UsipipoVpn.Services;
 
 /// <summary>
-/// Ejecuta wireguard.exe / wg.exe de la instalación oficial. Con <c>elevated</c> pide UAC y NO captura la salida
-/// (no es posible con runas, y wg puede imprimir claves): solo devuelve el código de salida.
+/// Ejecuta solo el motor propio instalado (<c>usipipo-engine.exe</c>) y el PowerShell de System32 (copia del motor).
+/// Con <c>elevated</c> pide UAC y NO captura la salida (no es posible con runas): solo devuelve el código de salida.
 /// </summary>
-public sealed class ProcessRunner(WireGuardPaths paths) : IProcessRunner
+public sealed class ProcessRunner : IProcessRunner
 {
     public const int UacCancelled = 1223;
 
@@ -16,8 +16,9 @@ public sealed class ProcessRunner(WireGuardPaths paths) : IProcessRunner
     {
         var exe = command.File switch
         {
-            "wireguard.exe" => paths.WireGuardExe,
-            "wg.exe" => paths.WgExe,
+            EngineLocator.ExeName => EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists)
+                ?? throw new InvalidOperationException("El motor del túnel no está instalado."),
+            "powershell.exe" => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
             _ => throw new ArgumentException("Ejecutable no permitido.", nameof(command)),
         };
 

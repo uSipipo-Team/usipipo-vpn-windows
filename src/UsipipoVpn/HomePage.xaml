@@ -24,7 +24,6 @@
         <Button
             Content="Importar configuración…"
             HorizontalAlignment="Stretch"
-            IsEnabled="{x:Bind ViewModel.CanUse, Mode=OneTime}"
             Click="Import_Click" AutomationProperties.AutomationId="HomeImportButton" />
         <Button
             Content="{x:Bind ViewModel.ActionLabel, Mode=OneWay}"
