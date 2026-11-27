@@ -7,7 +7,7 @@
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="360">
         <FontIcon Glyph="&#xE72E;" FontSize="64" HorizontalAlignment="Center" />
         <TextBlock
-            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+            Text="{x:Bind ViewModel.Status, Mode=OneWay}" AutomationProperties.AutomationId="HomeStatus"
             Style="{StaticResource TitleTextBlockStyle}"
             HorizontalAlignment="Center"
             TextWrapping="Wrap"
@@ -25,11 +25,11 @@
             Content="Importar configuración…"
             HorizontalAlignment="Stretch"
             IsEnabled="{x:Bind ViewModel.CanUse, Mode=OneTime}"
-            Click="Import_Click" />
+            Click="Import_Click" AutomationProperties.AutomationId="HomeImportButton" />
         <Button
             Content="{x:Bind ViewModel.ActionLabel, Mode=OneWay}"
             Style="{StaticResource AccentButtonStyle}"
             HorizontalAlignment="Stretch"
-            Command="{x:Bind ViewModel.ToggleCommand}" />
+            Command="{x:Bind ViewModel.ToggleCommand}" AutomationProperties.AutomationId="HomeToggleButton" />
     </StackPanel>
 </Page>

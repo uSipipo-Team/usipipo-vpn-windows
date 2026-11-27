@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="UsipipoVpn.AboutPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -10,8 +10,8 @@
         <TextBlock x:Name="VersionText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
         <TextBlock Text="Desarrollada por usipipo-team y tasalo-team" Margin="0,12,0,0" HorizontalAlignment="Center" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
-            <HyperlinkButton Content="usipipo-team" NavigateUri="https://github.com/uSipipo-Team" />
-            <HyperlinkButton Content="tasalo-team" NavigateUri="https://github.com/TASALO-TEAM" />
+            <HyperlinkButton AutomationProperties.AutomationId="AboutUsipipoLink" Content="usipipo-team" NavigateUri="https://github.com/uSipipo-Team" />
+            <HyperlinkButton AutomationProperties.AutomationId="AboutTasaloLink" Content="tasalo-team" NavigateUri="https://github.com/TASALO-TEAM" />
         </StackPanel>
         <TextBlock Text="Cliente de WireGuard para Windows. Usa el motor oficial de WireGuard."
                    Style="{StaticResource CaptionTextBlockStyle}"

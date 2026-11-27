@@ -27,16 +27,16 @@
             IsSettingsVisible="True"
             SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Inicio" Icon="Home" Tag="home" />
-                <NavigationViewItem Content="Rutas" Tag="routes">
+                <NavigationViewItem Content="Inicio" Icon="Home" Tag="home" AutomationProperties.AutomationId="NavHome" />
+                <NavigationViewItem Content="Rutas" Tag="routes" AutomationProperties.AutomationId="NavRoutes">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE826;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Registros" Icon="Document" Tag="logs" />
+                <NavigationViewItem Content="Registros" Icon="Document" Tag="logs" AutomationProperties.AutomationId="NavLogs" />
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem Content="Acerca de" Icon="Help" Tag="about" />
+                <NavigationViewItem Content="Acerca de" Icon="Help" Tag="about" AutomationProperties.AutomationId="NavAbout" />
             </NavigationView.FooterMenuItems>
             <Frame x:Name="ContentFrame" />
         </NavigationView>

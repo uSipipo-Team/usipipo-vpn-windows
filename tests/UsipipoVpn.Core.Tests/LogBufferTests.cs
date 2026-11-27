@@ -32,6 +32,12 @@ public class LogBufferTests
     }
 
     [Fact]
+    public void Exposes_its_capacity()
+    {
+        Assert.Equal(7, new LogBuffer(7).Capacity);
+    }
+
+    [Fact]
     public void Clear_empties_the_buffer()
     {
         var log = new LogBuffer(2, () => T0);

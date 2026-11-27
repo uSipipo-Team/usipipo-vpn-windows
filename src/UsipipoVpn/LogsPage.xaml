@@ -18,12 +18,12 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="Registros" Style="{StaticResource TitleTextBlockStyle}" />
-            <Button Grid.Column="1" Content="Copiar" Click="Copy_Click" />
-            <Button Grid.Column="2" Content="Limpiar" Click="Clear_Click" />
+            <Button Grid.Column="1" AutomationProperties.AutomationId="LogsCopyButton" Content="Copiar" Click="Copy_Click" />
+            <Button Grid.Column="2" AutomationProperties.AutomationId="LogsClearButton" Content="Limpiar" Click="Clear_Click" />
         </Grid>
 
         <ListView
-            x:Name="LogList"
+            x:Name="LogList" AutomationProperties.AutomationId="LogsList"
             Grid.Row="1"
             ItemsSource="{x:Bind Lines, Mode=OneWay}"
             SelectionMode="None"
@@ -32,8 +32,7 @@
                 <DataTemplate x:DataType="x:String">
                     <TextBlock
                         Text="{x:Bind}"
-                        FontFamily="Cascadia Mono, Consolas"
-                        FontSize="12"
+                        FontFamily="Cascadia Mono, Consolas" Style="{StaticResource CaptionTextBlockStyle}"
                         IsTextSelectionEnabled="True"
                         TextWrapping="Wrap" />
                 </DataTemplate>

@@ -21,6 +21,8 @@ public sealed class LogBuffer(int capacity, Func<DateTimeOffset>? clock = null)
     /// <summary>Se dispara en el hilo que registra; la interfaz debe pasar al hilo de UI.</summary>
     public event Action<LogEntry>? Added;
 
+    public int Capacity => capacity;
+
     public void Info(string message) => Add(LogLevel.Info, message);
     public void Warn(string message) => Add(LogLevel.Warning, message);
     public void Error(string message) => Add(LogLevel.Error, message);

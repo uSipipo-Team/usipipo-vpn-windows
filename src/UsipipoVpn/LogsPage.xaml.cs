@@ -25,7 +25,11 @@ public sealed partial class LogsPage : Page
     }
 
     // Added se dispara en el hilo que registra: pasar al hilo de UI.
-    private void OnAdded(LogEntry entry) => DispatcherQueue.TryEnqueue(() => Lines.Add(entry.ToString()));
+    private void OnAdded(LogEntry entry) => DispatcherQueue.TryEnqueue(() =>
+    {
+        Lines.Add(entry.ToString());
+        while (Lines.Count > App.Log.Capacity) Lines.RemoveAt(0);
+    });
 
     private void Copy_Click(object sender, RoutedEventArgs e)
     {

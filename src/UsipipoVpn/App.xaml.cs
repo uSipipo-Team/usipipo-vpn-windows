@@ -52,7 +52,7 @@ public partial class App : Application
         // Se restaura la sesión anterior ANTES de suscribir el guardado, para no reescribir el archivo al cargar.
         var saved = Services.StateStore.Load();
         Routes.Restore(saved.ModeIndex, saved.Entries);
-        if (saved.ConfPath is { } conf && File.Exists(conf)) Home.ConfPath = conf;
+        if (saved.ConfPath is { } conf && conf.EndsWith(".conf", StringComparison.OrdinalIgnoreCase) && File.Exists(conf)) Home.ConfPath = conf;
 
         void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath));
         Routes.Entries.CollectionChanged += (_, _) => Save();

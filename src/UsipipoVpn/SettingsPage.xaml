@@ -7,7 +7,7 @@
     <StackPanel Padding="24" Spacing="16" MaxWidth="560" HorizontalAlignment="Center">
         <TextBlock Text="Ajustes" Style="{StaticResource TitleTextBlockStyle}" />
 
-        <RadioButtons x:Name="ThemeChoice" Header="Tema" SelectionChanged="Theme_SelectionChanged">
+        <RadioButtons x:Name="ThemeChoice" AutomationProperties.AutomationId="SettingsThemeChoice" Header="Tema" SelectionChanged="Theme_SelectionChanged">
             <x:String>Usar el del sistema</x:String>
             <x:String>Claro</x:String>
             <x:String>Oscuro</x:String>
