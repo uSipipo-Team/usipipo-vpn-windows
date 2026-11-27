@@ -56,6 +56,8 @@ public partial class App : Application
         Routes.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Routes.ModeIndex)) Save(); };
         Home.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Home.ConfPath)) Save(); };
 
+        Services.SecureRunDir.CleanOrphans();
+
         Log.Info("Aplicación iniciada");
         if (Core.EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists) is null)
             Log.Info("El motor del túnel se instalará al conectar por primera vez (pide permiso de administrador)");

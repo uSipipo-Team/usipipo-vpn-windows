@@ -13,6 +13,18 @@ public static class SecureRunDir
     public static string Dir { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "uSipipoVpn", "run");
 
+    /// <summary>Borra los .conf (con clave privada) que quedaron de una sesión cerrada estando conectada. Respeta los de un túnel aún activo.</summary>
+    public static void CleanOrphans()
+    {
+        if (!Directory.Exists(Dir)) return;
+        var adapters = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Select(n => n.Name);
+        foreach (var path in Core.OrphanConf.Find(Directory.EnumerateFiles(Dir), adapters))
+        {
+            try { File.Delete(path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* se reintenta al próximo arranque */ }
+        }
+    }
+
     public static string Ensure()
     {
         Directory.CreateDirectory(Dir);
