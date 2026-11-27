@@ -1,3 +1,4 @@
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Windows.Storage;
 
@@ -25,5 +26,8 @@ public static class ThemeSetting
     {
         if (App.Window.Content is FrameworkElement root)
             root.RequestedTheme = index switch { 1 => ElementTheme.Light, 2 => ElementTheme.Dark, _ => ElementTheme.Default };
+
+        // Los botones de minimizar/maximizar/cerrar no siguen RequestedTheme: sin esto quedan oscuros sobre fondo oscuro.
+        App.Window.AppWindow.TitleBar.PreferredTheme = index switch { 1 => TitleBarTheme.Light, 2 => TitleBarTheme.Dark, _ => TitleBarTheme.UseDefaultAppMode };
     }
 }
