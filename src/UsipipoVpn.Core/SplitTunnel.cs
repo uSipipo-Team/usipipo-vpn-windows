@@ -59,6 +59,15 @@ public static class SplitTunnel
 
     public static string ToAllowedIps(IEnumerable<Cidr> cidrs) => string.Join(", ", cidrs);
 
+    /// <summary>Quita <paramref name="excluded"/> de cada bloque de <paramref name="blocks"/>.</summary>
+    public static IReadOnlyList<Cidr> Without(IEnumerable<Cidr> blocks, IEnumerable<Cidr> excluded)
+    {
+        var result = blocks.ToList();
+        foreach (var ex in excluded.Distinct())
+            result = result.SelectMany(c => Subtract(c, ex)).ToList();
+        return result;
+    }
+
     private static IEnumerable<Cidr> Subtract(Cidr block, Cidr ex)
     {
         if (ex.Contains(block)) yield break;                       // el bloque entero se excluye
