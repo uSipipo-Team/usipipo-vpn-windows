@@ -1,4 +1,40 @@
-﻿# .NET / WinUI
+# =============================================================================
+# .gitignore de uSipipo VPN para Windows.
+# Regla de oro: si dudas de que algo deba estar en GitHub, NO debe estarlo.
+# Comprueba siempre con:  git status --short --ignored   antes de subir.
+# =============================================================================
+
+# --- SECRETOS: nunca al repo -------------------------------------------------
+# Un .conf de WireGuard lleva la clave privada del tunel.
+*.conf
+!tests/fixtures/*.conf
+*.conf.dpapi
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer
+*.snk
+.env
+.env.*
+!.env.example
+secrets/
+.usipipo-signing/
+password.txt
+
+# --- Datos de usuario / ejecucion (estado local, rutas, perfiles, fallos) ----
+state.json
+crash.log
+*.log
+.package.log
+
+# --- Capturas ----------------------------------------------------------------
+# cap/ = capturas CRUDAS de trabajo (muestran la IP del servidor VPN y datos
+# locales) y listas de bloqueo descargadas: no se suben.
+# Las capturas publicas van ya saneadas en docs/screenshots/ (y se suben).
+cap/
+
+# --- .NET / WinUI -------------------------------------------------------------
 bin/
 obj/
 .vs/
@@ -14,52 +50,37 @@ BundleArtifacts/
 *.appxbundle
 *.appxupload
 *.nupkg
+*.snupkg
 *.binlog
 
-# SECRETOS: nunca al repo. Un .conf de WireGuard lleva la clave privada.
-*.conf
-!tests/fixtures/*.conf
-*.pfx
-*.p12
-*.key
-*.pem
-*.cer
-*.snk
-.env
-.env.*
-!.env.example
-secrets/
+# --- Artefactos de build, instalador y motor ----------------------------------
+# dist/ = MSIX y Setup.exe generados; installer/stage/ = material de preparacion.
+dist/
+installer/stage/
+# Motor WireGuard descargado/compilado por scripts\fetch-engine.ps1
+# (binarios: no se versionan; se regeneran con hashes fijados).
+/engine/
+/.engine-tmp/
 
-# Herramientas de agentes (instaladas localmente; igual que usipipo-vpn y tasalo)
+# --- Herramientas de agentes (instaladas localmente) --------------------------
 /.claude/
 /.agents/
 /.skills/
 /.trae/
 graphify-out/
 skills-lock.json
-
-# HANDOFF.md es borrador de traspaso entre sesiones: no se versiona.
-# El registro durable vive en docs/registro/ (si se versiona).
-/HANDOFF.md
-
-# Temporales y SO
+# Entornos virtuales de Python (scripts de iconos/logo) y temporales
+.venv*/
+venv/
+__pycache__/
 _tmp/
-*.log
+
+# --- Editores y SO ------------------------------------------------------------
+.idea/
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Motor WireGuard descargado/compilado por scripts\fetch-engine.ps1 (binarios: no se versionan)
-/engine/
-/.engine-tmp/
-
-# Imagenes de referencia del usuario (no son nuestras; no subir)
-cap/ej*
-
-# Capturas de sesiones (pueden mostrar el endpoint del servidor)
-cap/s[1-9][0-9]*.png
-cap/s10/
-dist/
-
-cap/lists/
-
-installer/stage/
+# HANDOFF.md de la RAIZ seria un borrador; el traspaso oficial entre agentes es
+# docs/HANDOFF.md (si, se versiona).
+/HANDOFF.md

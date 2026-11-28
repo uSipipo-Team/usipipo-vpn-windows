@@ -14,11 +14,11 @@ Actualiza `docs/HANDOFF.md`: qué hiciste, qué falló y por qué, siguiente pas
 - **Ponytail + karpathy-guidelines**: el cambio mínimo y completo; cambios quirúrgicos; criterio de éxito verificable. Atajos con límite conocido: comentario `shortcut: <límite>, <cuándo ampliar>`.
 - **TDD** en `UsipipoVpn.Core` (sin UI): test primero, luego código. Asserts nativos de xUnit (FluentAssertions v8+ es de pago).
 - Commits **Conventional Commits** (`feat(rutas): …`); el hook lo exige y de ahí sale la versión. Nunca edites versiones a mano.
-- **No subir a GitHub** todavía (decisión del usuario). Nada de secretos: ni `.conf` de WireGuard reales, ni claves, ni `.pfx`.
+- **Subida a GitHub**: la hace el usuario/compañero (el repo se deja preparado, sin remoto). Nada de secretos: ni `.conf` de WireGuard reales, ni claves, ni `.pfx`.
 - Plataformas **x64/ARM64**, nunca AnyCPU. App **empaquetada** por defecto; actívala con `winapp run`, no ejecutando el .exe.
 - Dependencias fijadas (sin `Version="*"`); `packages.lock.json` se versiona.
 - Acerca de: «Desarrollada por usipipo-team y tasalo-team».
-- Windows/PowerShell: encadena con `;`, no `&&`. Lectura de `/home/mowgli/usipipo-vpn/` por `ssh mow` es **solo lectura**.
+- Windows/PowerShell: encadena con `;`, no `&&`. Lectura del repo Android usipipo-vpn por `ssh mow` es **solo lectura**.
 
 ## Herramientas WinUI (configurarlas si no las tienes)
 - **WinApp CLI** ≥ 0.7: `winget install Microsoft.winappcli --source winget` (`winapp --help`).
