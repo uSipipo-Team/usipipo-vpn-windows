@@ -20,6 +20,20 @@ public class BlocklistParserTests
     }
 
     [Fact]
+    public void Cosmetic_rules_never_block_or_allow_the_domain()
+    {
+        var r = Blocklist.Parse("google.com##.ad-banner\nlegacy.com#@#a[href^=\"http://x/\"]\nsite.com#?#div:has(p)\nsite2.com#$#body { x: y }\nsite3.com#%#//scriptlet\n||ads.example.com^\n");
+        Assert.Equal(["ads.example.com"], r.Blocked.Order());
+        Assert.Empty(r.Allowed);
+    }
+
+    [Fact]
+    public void Hosts_trailing_comment_still_works()
+    {
+        var r = Blocklist.Parse("127.0.0.1 tracker.test#nota\n127.0.0.1 other.test   # nota\n");
+        Assert.Equal(["other.test", "tracker.test"], r.Blocked.Order());
+    }
+    [Fact]
     public void Plain_domains_and_wildcard_prefix_are_accepted()
     {
         var r = Blocklist.Parse("one.example\n*.two.example\nthree.example.\n");

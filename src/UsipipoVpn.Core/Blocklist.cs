@@ -6,8 +6,11 @@ namespace UsipipoVpn.Core;
 public sealed record BlockRules(HashSet<string> Blocked, HashSet<string> Allowed);
 
 /// <summary>Lector de listas de bloqueo. Solo entiende reglas de dominio (lo que un filtro DNS puede aplicar); el resto de reglas se ignora.</summary>
-public static class Blocklist
+public static partial class Blocklist
 {
+    [System.Text.RegularExpressions.GeneratedRegex(@"#[@?$%]*#")]
+    private static partial System.Text.RegularExpressions.Regex Cosmetic { get; }
+
     /// <summary>
     /// Admite: hosts (<c>0.0.0.0 dominio</c>), dominio suelto (también <c>*.dominio</c>), <c>||dominio^</c> y excepciones con <c>@@</c> delante.
     /// Se descartan comentarios, reglas con opciones (<c>$…</c>) o rutas, regex y nombres no válidos. Nunca lanza.
@@ -21,6 +24,7 @@ public static class Blocklist
             var allow = line.StartsWith("@@", StringComparison.Ordinal);
             if (allow) line = line[2..];
             if (line.Length == 0 || line[0] is '#' or '!' or '[' or '/') continue;
+            if (Cosmetic.IsMatch(line)) continue; // sitio##selector, #@#, #?#, #$#, #%#: ocultan elementos de UNA web, no bloquean ni permiten el dominio
             if (line.IndexOf('#') is > 0 and var hash) line = line[..hash].TrimEnd();
 
             string? domain = null;
