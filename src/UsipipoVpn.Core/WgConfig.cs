@@ -109,6 +109,9 @@ public sealed record WgConfig(
     public WgConfig WithAllowedIps(string allowedIps) =>
         this with { Peers = Peers.Select(p => p with { AllowedIps = allowedIps }).ToList() };
 
+    /// <summary>Copia con otro DNS (bloqueo de anuncios por DNS: <see cref="AdBlock.Dns"/>).</summary>
+    public WgConfig WithDns(string dns) => this with { Dns = dns };
+
     public string Serialize() => Write(false);
 
     /// <summary>Igual que <see cref="Serialize"/> pero con PrivateKey y PresharedKey ocultas (seguro para logs y UI).</summary>

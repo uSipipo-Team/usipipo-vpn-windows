@@ -58,6 +58,24 @@ public static class WorldMap
         return ((digit >> (3 - column % 4)) & 1) == 1;
     }
 
+    /// <summary>Celda de la rejilla (5° por celda, fila 0 = 90°N, columna 0 = 180°O) que contiene la coordenada.</summary>
+    public static (int Column, int Row) CellOf(double latitude, double longitude) =>
+        (Math.Clamp((int)Math.Floor((longitude + 180) / 5), 0, Columns - 1),
+         Math.Clamp((int)Math.Floor((90 - latitude) / 5), 0, Rows - 1));
+
+    /// <summary>Celdas de tierra a menos de <paramref name="radiusDegrees"/> de la coordenada (la "región" que se ilumina).</summary>
+    public static IEnumerable<(int Column, int Row)> NearLand(double latitude, double longitude, double radiusDegrees)
+    {
+        foreach (var (column, row) in LandCells())
+        {
+            var dLat = 87.5 - row * 5 - latitude;
+            var dLon = Math.Abs(column * 5 - 177.5 - longitude);
+            if (dLon > 180) dLon = 360 - dLon; // cruza el antimeridiano
+            dLon *= Math.Cos((87.5 - row * 5) * Math.PI / 180);
+            if (Math.Sqrt(dLat * dLat + dLon * dLon) <= radiusDegrees) yield return (column, row);
+        }
+    }
+
     public static IEnumerable<(int Column, int Row)> LandCells()
     {
         for (var row = 0; row < Rows; row++)

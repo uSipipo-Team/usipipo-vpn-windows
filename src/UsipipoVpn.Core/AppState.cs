@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace UsipipoVpn.Core;
 
-/// <summary>Estado que se recuerda entre sesiones: modo de rutas, destinos y último .conf elegido. Nunca contiene claves.</summary>
-public sealed record AppState(int ModeIndex, IReadOnlyList<string> Entries, string? ConfPath)
+/// <summary>Estado que se recuerda entre sesiones: modo de rutas, destinos, último .conf elegido y bloqueo de anuncios. Nunca contiene claves.</summary>
+public sealed record AppState(int ModeIndex, IReadOnlyList<string> Entries, string? ConfPath, bool AdBlock = false)
 {
     public static AppState Default { get; } = new(0, [], null);
 
@@ -26,7 +26,7 @@ public sealed record AppState(int ModeIndex, IReadOnlyList<string> Entries, stri
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        return new AppState(raw.ModeIndex is 1 ? 1 : 0, entries, string.IsNullOrWhiteSpace(raw.ConfPath) ? null : raw.ConfPath);
+        return new AppState(raw.ModeIndex is 1 ? 1 : 0, entries, string.IsNullOrWhiteSpace(raw.ConfPath) ? null : raw.ConfPath, raw.AdBlock);
     }
 }
 
