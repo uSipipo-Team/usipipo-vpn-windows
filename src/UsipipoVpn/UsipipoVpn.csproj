@@ -84,6 +84,7 @@
   <!-- Publish Properties: solo al publicar (_IsPublishing). Con build normal en Release no cambian las dependencias y el restore en modo bloqueado de la CI sigue valiendo. -->
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true' and '$(Configuration)' != 'Debug'">
     <PublishReadyToRun>True</PublishReadyToRun>
-    <PublishTrimmed>True</PublishTrimmed>
+    <!-- Sin recorte: el trimmer quita los metadatos con que CsWinRT crea el envoltorio COM de ObservableCollection<T> y Inicio fallaba al arrancar (NullReferenceException en set_ItemsSource, S26). -->
+    <PublishTrimmed>False</PublishTrimmed>
   </PropertyGroup>
 </Project>
