@@ -43,11 +43,16 @@ public class TunnelServiceTests
         Assert.True(r.Calls[0].Elevated);
     }
 
+    private static readonly Dictionary<string, string> FakeHashes = new()
+    {
+        ["usipipo-engine.exe"] = new string('A', 64), ["tunnel.dll"] = new string('B', 64), ["wireguard.dll"] = new string('C', 64),
+    };
+
     [Fact]
     public async Task InstallEngine_CopiaConElevacion()
     {
         var r = new FakeRunner();
-        await new TunnelService(r).InstallEngineAsync(@"C:\App\engine", @"C:\Program Files\uSipipo VPN\engine");
+        await new TunnelService(r).InstallEngineAsync(@"C:\App\engine", @"C:\Program Files\uSipipo VPN\engine", FakeHashes);
         var (cmd, elevated) = Assert.Single(r.Calls);
         Assert.Equal("powershell.exe", cmd.File);
         Assert.True(elevated);
@@ -58,7 +63,7 @@ public class TunnelServiceTests
     {
         var r = new FakeRunner(exit: 1223);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new TunnelService(r).InstallEngineAsync(@"C:\a", @"C:\b"));
+            () => new TunnelService(r).InstallEngineAsync(@"C:\a", @"C:\b", FakeHashes));
         Assert.Contains("1223", ex.Message);
     }
 }

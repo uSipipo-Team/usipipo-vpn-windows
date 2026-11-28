@@ -187,8 +187,17 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
 
         Status = "Instalando el motor del túnel…";
         log.Info("Instalando el motor del túnel (permiso de administrador)");
-        await tunnel.InstallEngineAsync(Path.Combine(AppContext.BaseDirectory, "engine"), EngineLocator.InstallDir(programFiles));
+        await tunnel.InstallEngineAsync(Path.Combine(AppContext.BaseDirectory, "engine"), EngineLocator.InstallDir(programFiles), EmbeddedEngineHashes());
         log.Info("Motor del túnel instalado");
+    }
+
+    // Los hashes esperados van dentro del ensamblado (ver csproj), no en la carpeta del motor, que puede ser escribible.
+    private static Dictionary<string, string> EmbeddedEngineHashes()
+    {
+        using var stream = typeof(HomeViewModel).Assembly.GetManifestResourceStream("engine.sha256")
+            ?? throw new InvalidOperationException("Esta compilación no incluye los hashes del motor (genera el motor con scripts\\fetch-engine.ps1 y recompila).");
+        using var reader = new StreamReader(stream);
+        return EngineInstall.ParseSums(reader.ReadToEnd());
     }
 
     private void DeleteTempConf()

@@ -37,8 +37,8 @@ public sealed class TunnelService(IProcessRunner runner)
         RunOrThrow(TunnelCommands.Uninstall(name), ct);
 
     /// <summary>Copia el motor a la carpeta protegida (pide UAC). Se hace una vez, antes de la primera conexión.</summary>
-    public Task InstallEngineAsync(string sourceDir, string destDir, CancellationToken ct = default) =>
-        RunOrThrow(EngineInstall.CopyCommand(sourceDir, destDir), ct);
+    public Task InstallEngineAsync(string sourceDir, string destDir, IReadOnlyDictionary<string, string> sha256ByFile, CancellationToken ct = default) =>
+        RunOrThrow(EngineInstall.CopyCommand(sourceDir, destDir, sha256ByFile), ct);
 
     private async Task RunOrThrow(Command cmd, CancellationToken ct)
     {

@@ -37,6 +37,8 @@
   <!-- Motor del tunel (lo genera scripts\fetch-engine.ps1; no se versiona). Va como contenido: la app lo copia a Program Files al conectar. -->
   <ItemGroup Condition="Exists('..\..\engine\amd64\usipipo-engine.exe')">
     <Content Include="..\..\engine\amd64\*" Link="engine\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Hashes esperados dentro del ensamblado: la copia elevada los usa para verificar (ver EngineInstall). -->
+    <EmbeddedResource Include="..\..\engine\amd64\SHA256SUMS.txt" LogicalName="engine.sha256" />
   </ItemGroup>
 
   <!--
