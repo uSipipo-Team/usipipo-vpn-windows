@@ -51,3 +51,6 @@ Thumbs.db
 # Motor WireGuard descargado/compilado por scripts\fetch-engine.ps1 (binarios: no se versionan)
 /engine/
 /.engine-tmp/
+
+# Imagenes de referencia del usuario (no son nuestras; no subir)
+cap/ej*
