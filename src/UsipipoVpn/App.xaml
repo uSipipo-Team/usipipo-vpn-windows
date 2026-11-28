@@ -10,21 +10,37 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
-            <!-- Paleta de uSipipo (azules pastel de la app Android, Theme.kt): acento, tarjetas y botón de encendido. -->
+            <!-- Paleta activa (por defecto la de uSipipo, Theme.kt de Android). Services/PaletteSetting cambia el Color de
+                 estos pinceles en ejecución (misma instancia = todos los ThemeResource se actualizan). Bg transparente = se ve el Mica. -->
             <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="UsipipoBgBrush" Color="#00000000" />
                     <SolidColorBrush x:Key="UsipipoAccentBrush" Color="#A8CCFF" />
+                    <SolidColorBrush x:Key="UsipipoOnAccentBrush" Color="#0B2545" />
+                    <SolidColorBrush x:Key="UsipipoAccentHoverBrush" Color="#D9A8CCFF" />
+                    <SolidColorBrush x:Key="UsipipoAccentPressedBrush" Color="#B3A8CCFF" />
                     <SolidColorBrush x:Key="UsipipoCardBrush" Color="#5914386B" />
                     <SolidColorBrush x:Key="UsipipoCardStrokeBrush" Color="#244A7C" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="UsipipoBgBrush" Color="#00000000" />
                     <SolidColorBrush x:Key="UsipipoAccentBrush" Color="#4A6283" />
+                    <SolidColorBrush x:Key="UsipipoOnAccentBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="UsipipoAccentHoverBrush" Color="#D94A6283" />
+                    <SolidColorBrush x:Key="UsipipoAccentPressedBrush" Color="#B34A6283" />
                     <SolidColorBrush x:Key="UsipipoCardBrush" Color="#B3FFFFFF" />
                     <SolidColorBrush x:Key="UsipipoCardStrokeBrush" Color="#D6E6FB" />
                 </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="UsipipoBgBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="UsipipoAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="UsipipoOnAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="UsipipoAccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="UsipipoAccentPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="UsipipoCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="UsipipoCardStrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
-            <SolidColorBrush x:Key="UsipipoPowerBrush" Color="#A8CCFF" />
-            <SolidColorBrush x:Key="UsipipoOnPowerBrush" Color="#0B2545" />
             <Style x:Key="CardBorderStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource UsipipoCardBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource UsipipoCardStrokeBrush}" />

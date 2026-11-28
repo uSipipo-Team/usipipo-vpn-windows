@@ -62,6 +62,9 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     [ObservableProperty]
     public partial bool BlockAds { get; set; }
 
+    /// <summary>DNS que se escribe al conectar con el bloqueo activo; App lo enlaza a la lista elegida en Ajustes.</summary>
+    public Func<string> AdBlockDns { get; set; } = () => Core.AdBlock.Dns;
+
     partial void OnGeoChanged(GeoPoint? value) => OnPropertyChanged(nameof(Location));
 
     public string Location => Geo?.Country ?? "";
@@ -239,7 +242,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         if (!routes.IsFullTunnel)
             cfg = cfg.WithAllowedIps(await routes.BuildAllowedIpsAsync(cfg.Peers.FirstOrDefault()?.Endpoint));
 
-        if (BlockAds) cfg = cfg.WithDns(Core.AdBlock.Dns);
+        if (BlockAds) cfg = cfg.WithDns(AdBlockDns());
 
         tempConf = Path.Combine(Services.SecureRunDir.Ensure(), TunnelName + ".conf");
         await File.WriteAllTextAsync(tempConf, cfg.Serialize());

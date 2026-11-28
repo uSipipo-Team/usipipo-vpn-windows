@@ -51,11 +51,15 @@ public partial class App : Application
         Routes.Restore(saved.ModeIndex, saved.Entries);
         if (saved.ConfPath is { } conf && conf.EndsWith(".conf", StringComparison.OrdinalIgnoreCase) && File.Exists(conf)) Home.ConfPath = conf;
         Home.BlockAds = saved.AdBlock;
+        Look.Load(saved);
+        Home.AdBlockDns = () => Look.AdBlockDns;
 
-        void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath, Home.BlockAds));
+        void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath, Home.BlockAds,
+            Look.PaletteId, Look.ChartStyle, Look.Cards, Look.AdBlockList, Look.CustomDns));
         Routes.Entries.CollectionChanged += (_, _) => Save();
         Routes.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Routes.ModeIndex)) Save(); };
         Home.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Home.ConfPath) or nameof(Home.BlockAds)) Save(); };
+        Look.PropertyChanged += (_, _) => Save();
 
         Services.SecureRunDir.CleanOrphans();
         Home.SyncWithAdapter();
@@ -67,6 +71,9 @@ public partial class App : Application
 
     /// <summary>Registro de eventos en memoria, compartido por toda la sesión (página Registros).</summary>
     public static Core.LogBuffer Log { get; } = new(500);
+
+    /// <summary>Paleta, estilo de gráfica y datos visibles en Inicio (se editan en Ajustes y se guardan en state.json).</summary>
+    public static Services.AppearanceSettings Look { get; } = new();
 
     /// <summary>ViewModel de Inicio, único para toda la sesión.</summary>
     public static ViewModels.HomeViewModel Home { get; private set; } = null!;
