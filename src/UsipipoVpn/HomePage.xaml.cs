@@ -14,6 +14,35 @@ public sealed partial class HomePage : Page
     // Un solo ViewModel para toda la sesión: navegar a otra sección no debe perder el estado de la conexión.
     public HomeViewModel ViewModel { get; } = App.Home;
     public RoutesViewModel Routes { get; } = App.Routes;
+    public Services.AppearanceSettings Look { get; } = App.Look;
+
+    /// <summary>El estilo "área" (1) rellena bajo la línea; con "línea" (0) el relleno se oculta.</summary>
+    public static Visibility AreaVisible(int chartStyle) => chartStyle == 1 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        var index = int.Parse((string)((FrameworkElement)sender).Tag);
+        Services.ThemeSetting.Save(index);
+        Services.ThemeSetting.Apply(index);
+        SyncTheme(index);
+    }
+
+    /// <summary>Hover y pulsado del botón de encendido con los pinceles vivos de la paleta (los estados del botón ignoran Background local).</summary>
+    private void PowerBrushes()
+    {
+        var theme = ActualTheme;
+        PowerButton.Resources["ButtonBackgroundPointerOver"] = Services.PaletteSetting.Live("UsipipoAccentHoverBrush", theme);
+        PowerButton.Resources["ButtonBackgroundPressed"] = Services.PaletteSetting.Live("UsipipoAccentPressedBrush", theme);
+        PowerButton.Resources["ButtonForegroundPointerOver"] = Services.PaletteSetting.Live("UsipipoOnAccentBrush", theme);
+        PowerButton.Resources["ButtonForegroundPressed"] = Services.PaletteSetting.Live("UsipipoOnAccentBrush", theme);
+    }
+
+    private void SyncTheme(int index)
+    {
+        ThemeSystem.IsChecked = index == 0;
+        ThemeLight.IsChecked = index == 1;
+        ThemeDark.IsChecked = index == 2;
+    }
 
     /// <summary>Los anillos fijos del mapa se ven algo más fuertes con el túnel activo (las ondas animadas hacen el resto).</summary>
     public static double RingOpacity(bool connected) => connected ? 0.3 : 0.12;
@@ -31,6 +60,9 @@ public sealed partial class HomePage : Page
     public HomePage()
     {
         InitializeComponent();
+        SyncTheme(Services.ThemeSetting.Load());
+        PowerBrushes();
+        ActualThemeChanged += (_, _) => PowerBrushes();
 
         // Mapa de puntos de fondo: una sola geometría vectorial (celda = 1 unidad; el Viewbox la escala).
         var dots = new GeometryGroup();

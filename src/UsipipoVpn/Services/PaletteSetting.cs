@@ -28,6 +28,13 @@ public static class PaletteSetting
         Set(d, "UsipipoCardStrokeBrush", Parse(c.Stroke));
     }
 
+    /// <summary>Pincel vivo de la paleta para el tema indicado (misma instancia que usan los ThemeResource, así que sigue a la paleta activa).</summary>
+    public static SolidColorBrush Live(string key, ElementTheme theme)
+    {
+        var themes = Application.Current.Resources.ThemeDictionaries;
+        return (SolidColorBrush)((ResourceDictionary)themes[theme == ElementTheme.Light ? "Light" : "Dark"])[key];
+    }
+
     private static void Set(ResourceDictionary d, string key, Windows.UI.Color color) => ((SolidColorBrush)d[key]).Color = color;
 
     private static Windows.UI.Color WithAlpha(Windows.UI.Color c, byte alpha) => ColorHelper.FromArgb(alpha, c.R, c.G, c.B);

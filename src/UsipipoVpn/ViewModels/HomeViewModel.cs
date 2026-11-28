@@ -91,12 +91,21 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     [ObservableProperty]
     public partial PointCollection TxPoints { get; set; } = new();
 
+    /// <summary>Polígonos cerrados (línea + base) para el estilo "área" de la gráfica.</summary>
+    [ObservableProperty]
+    public partial PointCollection RxArea { get; set; } = new();
+
+    [ObservableProperty]
+    public partial PointCollection TxArea { get; set; } = new();
+
     private void ClearChart()
     {
         rxHistory.Clear();
         txHistory.Clear();
         RxPoints = new();
         TxPoints = new();
+        RxArea = new();
+        TxArea = new();
     }
 
     private void UpdateChart(TrafficRate rate)
@@ -106,8 +115,12 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         if (rxHistory.Count > HistorySeconds) { rxHistory.RemoveAt(0); txHistory.RemoveAt(0); }
 
         var max = Math.Max(rxHistory.Max(), txHistory.Max());
-        RxPoints = ToCollection(Sparkline.Points(rxHistory, ChartWidth, ChartHeight, max));
-        TxPoints = ToCollection(Sparkline.Points(txHistory, ChartWidth, ChartHeight, max));
+        var rx = Sparkline.Points(rxHistory, ChartWidth, ChartHeight, max);
+        var tx = Sparkline.Points(txHistory, ChartWidth, ChartHeight, max);
+        RxPoints = ToCollection(rx);
+        TxPoints = ToCollection(tx);
+        RxArea = ToCollection(Sparkline.Area(rx, ChartHeight));
+        TxArea = ToCollection(Sparkline.Area(tx, ChartHeight));
     }
 
     private static PointCollection ToCollection((double X, double Y)[] points)

@@ -4,15 +4,58 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Border Style="{StaticResource CardBorderStyle}" Margin="16" MaxWidth="720" HorizontalAlignment="Center" VerticalAlignment="Top">
-    <StackPanel Spacing="16">
-        <TextBlock Text="Ajustes" Style="{StaticResource TitleTextBlockStyle}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="12" Margin="16" MaxWidth="720" HorizontalAlignment="Center">
 
-        <RadioButtons x:Name="ThemeChoice" AutomationProperties.AutomationId="SettingsThemeChoice" Header="Tema" SelectionChanged="Theme_SelectionChanged">
-            <x:String>Usar el del sistema</x:String>
-            <x:String>Claro</x:String>
-            <x:String>Oscuro</x:String>
-        </RadioButtons>
-    </StackPanel>
-    </Border>
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Paleta de color" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="Cambia al instante en toda la app (claro y oscuro)." Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ListView x:Name="PaletteList" SelectionMode="Single" AutomationProperties.AutomationId="SettingsPaletteList"
+                              AutomationProperties.Name="Paleta de color" SelectionChanged="Palette_SelectionChanged" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Gráfica de tráfico" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <RadioButtons SelectedIndex="{x:Bind Look.ChartStyle, Mode=TwoWay}" AutomationProperties.AutomationId="SettingsChartStyle"
+                                  AutomationProperties.Name="Estilo de la gráfica" MaxColumns="2">
+                        <x:String>Línea</x:String>
+                        <x:String>Área</x:String>
+                    </RadioButtons>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Datos en Inicio" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <CheckBox Content="Tiempo de conexión" IsChecked="{x:Bind Look.ShowElapsed, Mode=TwoWay}" AutomationProperties.AutomationId="SettingsShowElapsed" />
+                    <CheckBox Content="Tráfico protegido" IsChecked="{x:Bind Look.ShowTraffic, Mode=TwoWay}" AutomationProperties.AutomationId="SettingsShowTraffic" />
+                    <CheckBox Content="Gráfica de tráfico" IsChecked="{x:Bind Look.ShowChart, Mode=TwoWay}" AutomationProperties.AutomationId="SettingsShowChart" />
+                    <CheckBox Content="Servidor y ubicación" IsChecked="{x:Bind Look.ShowServer, Mode=TwoWay}" AutomationProperties.AutomationId="SettingsShowServer" />
+                    <CheckBox Content="Bloqueo de anuncios" IsChecked="{x:Bind Look.ShowAdBlock, Mode=TwoWay}" AutomationProperties.AutomationId="SettingsShowAdBlock" />
+                    <CheckBox Content="Rutas" IsChecked="{x:Bind Look.ShowRoutes, Mode=TwoWay}" AutomationProperties.AutomationId="SettingsShowRoutes" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Lista del bloqueador" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="Se aplica al conectar con el bloqueo activado." Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <RadioButtons x:Name="ListChoice" AutomationProperties.AutomationId="SettingsAdBlockList"
+                                  AutomationProperties.Name="Lista del bloqueador" SelectionChanged="List_SelectionChanged" />
+                    <TextBlock x:Name="ListInfo" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBox x:Name="CustomDnsBox" Header="DNS propio (una o dos IP)" PlaceholderText="94.140.14.14, 94.140.15.15" Visibility="Collapsed"
+                             AutomationProperties.AutomationId="SettingsCustomDns" TextChanged="CustomDns_TextChanged" />
+                    <TextBlock x:Name="CustomDnsError" Text="Escribe una o dos IP válidas separadas por coma." Visibility="Collapsed"
+                               Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
 </Page>
