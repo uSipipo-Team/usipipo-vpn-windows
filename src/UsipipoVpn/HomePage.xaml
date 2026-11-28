@@ -21,6 +21,14 @@
             Text="{x:Bind ViewModel.Traffic, Mode=OneWay}"
             Style="{StaticResource CaptionTextBlockStyle}"
             HorizontalAlignment="Center" />
+        <Grid Width="240" Height="60" HorizontalAlignment="Center"
+              AutomationProperties.AutomationId="HomeTrafficChart"
+              AutomationProperties.Name="Gráfica de tráfico de los últimos 60 segundos">
+            <Polyline Points="{x:Bind ViewModel.RxPoints, Mode=OneWay}" StrokeThickness="2"
+                      Stroke="{ThemeResource AccentFillColorDefaultBrush}" />
+            <Polyline Points="{x:Bind ViewModel.TxPoints, Mode=OneWay}" StrokeThickness="2"
+                      Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
         <Button
             Content="Importar configuración…"
             HorizontalAlignment="Stretch"

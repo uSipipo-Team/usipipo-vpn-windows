@@ -1,6 +1,7 @@
 using System.Net.NetworkInformation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Xaml.Media;
 using UsipipoVpn.Core;
 
 namespace UsipipoVpn.ViewModels;
@@ -27,13 +28,50 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
 
     private TrafficSample? last;
 
+    // Gráfica de los últimos 60 s (bajada y subida con la misma escala). Tamaño fijo = el del lienzo de HomePage.
+    public const double ChartWidth = 240, ChartHeight = 60;
+    private const int HistorySeconds = 60;
+    private readonly List<long> rxHistory = [], txHistory = [];
+
+    [ObservableProperty]
+    public partial PointCollection RxPoints { get; set; } = new();
+
+    [ObservableProperty]
+    public partial PointCollection TxPoints { get; set; } = new();
+
+    private void ClearChart()
+    {
+        rxHistory.Clear();
+        txHistory.Clear();
+        RxPoints = new();
+        TxPoints = new();
+    }
+
+    private void UpdateChart(TrafficRate rate)
+    {
+        rxHistory.Add(rate.RxPerSecond);
+        txHistory.Add(rate.TxPerSecond);
+        if (rxHistory.Count > HistorySeconds) { rxHistory.RemoveAt(0); txHistory.RemoveAt(0); }
+
+        var max = Math.Max(rxHistory.Max(), txHistory.Max());
+        RxPoints = ToCollection(Sparkline.Points(rxHistory, ChartWidth, ChartHeight, max));
+        TxPoints = ToCollection(Sparkline.Points(txHistory, ChartWidth, ChartHeight, max));
+    }
+
+    private static PointCollection ToCollection((double X, double Y)[] points)
+    {
+        var collection = new PointCollection();
+        foreach (var (x, y) in points) collection.Add(new Windows.Foundation.Point(x, y));
+        return collection;
+    }
+
     /// <summary>Nombre del túnel = nombre del .conf saneado (el motor crea el adaptador con ese nombre).</summary>
     private string TunnelName => TunnelCommands.SafeName(Path.GetFileNameWithoutExtension(ConfPath));
 
     /// <summary>Lee los contadores del adaptador del túnel. No requiere admin ni toca claves.</summary>
     public void Tick()
     {
-        if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; return; }
+        if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; if (rxHistory.Count > 0) ClearChart(); return; }
 
         var name = TunnelName;
         var nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == name);
@@ -43,6 +81,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         var now = new TrafficSample(s.BytesReceived, s.BytesSent, DateTimeOffset.UtcNow);
         var rate = last is { } p ? TrafficSample.RateBetween(p, now) : default;
         last = now;
+        UpdateChart(rate);
 
         Traffic = $"↓ {TrafficSample.FormatBytes(now.RxBytes)} ({TrafficSample.FormatBytes(rate.RxPerSecond)}/s)   " +
                   $"↑ {TrafficSample.FormatBytes(now.TxBytes)} ({TrafficSample.FormatBytes(rate.TxPerSecond)}/s)";
