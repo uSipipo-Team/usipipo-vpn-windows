@@ -1,3 +1,4 @@
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -14,6 +15,15 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon("Assets/AppIcon.ico");
+
+        // Por debajo de ~760 px Inicio se rompe (panel del mapa aplastado, pestanas ocultas, S26): se fija un minimo (escalado por DPI).
+        if (AppWindow.Presenter is OverlappedPresenter presenter && Content is FrameworkElement root)
+            root.Loaded += (_, _) =>
+            {
+                var scale = root.XamlRoot.RasterizationScale;
+                presenter.PreferredMinimumWidth = (int)(760 * scale);
+                presenter.PreferredMinimumHeight = (int)(560 * scale);
+            };
 
         Nav.SelectedItem = Nav.Items[0];
         InitTray();
