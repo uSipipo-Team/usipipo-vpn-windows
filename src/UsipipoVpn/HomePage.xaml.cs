@@ -9,6 +9,12 @@ public sealed partial class HomePage : Page
 {
     // Un solo ViewModel para toda la sesión: navegar a otra sección no debe perder el estado de la conexión.
     public HomeViewModel ViewModel { get; } = App.Home;
+    public RoutesViewModel Routes { get; } = App.Routes;
+
+    /// <summary>Los anillos del mapa se ven fuertes solo con el túnel activo.</summary>
+    public static double RingOpacity(bool connected) => connected ? 0.7 : 0.15;
+
+    private void Routes_Click(object sender, RoutedEventArgs e) => ((MainWindow)App.Window).GoTo("routes");
 
     public HomePage()
     {

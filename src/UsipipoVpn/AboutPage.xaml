@@ -4,7 +4,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+    <Border Style="{StaticResource CardBorderStyle}" Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="8">
         <Image Source="Assets/Logo.png" Width="64" Height="64" HorizontalAlignment="Center" />
         <TextBlock Text="uSipipo VPN" Style="{StaticResource TitleTextBlockStyle}" HorizontalAlignment="Center" />
         <TextBlock x:Name="VersionText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
@@ -13,10 +14,11 @@
             <HyperlinkButton AutomationProperties.AutomationId="AboutUsipipoLink" Content="usipipo-team" NavigateUri="https://github.com/uSipipo-Team" />
             <HyperlinkButton AutomationProperties.AutomationId="AboutTasaloLink" Content="tasalo-team" NavigateUri="https://github.com/TASALO-TEAM" />
         </StackPanel>
-        <TextBlock Text="Cliente de WireGuard para Windows. Usa el motor oficial de WireGuard."
+        <TextBlock Text="Cliente de WireGuard para Windows. Usa los componentes oficiales de WireGuard (wireguard-nt)."
                    Style="{StaticResource CaptionTextBlockStyle}"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                    HorizontalAlignment="Center" />
     </StackPanel>
+    </Border>
 </Page>
 

@@ -47,6 +47,10 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) => tray.Dispose();
     }
 
+    /// <summary>Navega a una sección por su Tag (lo usa la tarjeta de Rutas de Inicio).</summary>
+    public void GoTo(string tag) =>
+        Nav.SelectedItem = Nav.MenuItems.OfType<NavigationViewItem>().First(i => (string)i.Tag == tag);
+
     // SelectionChanged (no ItemInvoked): es la forma fiable de navegar con NavigationView.
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {

@@ -10,7 +10,28 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
-            <!-- Other app resources here -->
+            <!-- Paleta de uSipipo (azules pastel de la app Android, Theme.kt): acento, tarjetas y botón de encendido. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="UsipipoAccentBrush" Color="#A8CCFF" />
+                    <SolidColorBrush x:Key="UsipipoCardBrush" Color="#5914386B" />
+                    <SolidColorBrush x:Key="UsipipoCardStrokeBrush" Color="#244A7C" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="UsipipoAccentBrush" Color="#4A6283" />
+                    <SolidColorBrush x:Key="UsipipoCardBrush" Color="#B3FFFFFF" />
+                    <SolidColorBrush x:Key="UsipipoCardStrokeBrush" Color="#D6E6FB" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <SolidColorBrush x:Key="UsipipoPowerBrush" Color="#A8CCFF" />
+            <SolidColorBrush x:Key="UsipipoOnPowerBrush" Color="#0B2545" />
+            <Style x:Key="CardBorderStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource UsipipoCardBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource UsipipoCardStrokeBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="16" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

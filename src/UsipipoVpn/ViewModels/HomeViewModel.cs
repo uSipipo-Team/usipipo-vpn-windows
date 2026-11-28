@@ -29,11 +29,35 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     private TrafficSample? last;
     private DateTimeOffset? connectedSince;
 
+    // Tarjetas de Inicio: duración de la sesión, totales y velocidad actual ("—" si no hay túnel).
+    private const string None = "—";
+
     [ObservableProperty]
-    public partial string Session { get; set; } = "";
+    public partial string Elapsed { get; set; } = None;
+
+    [ObservableProperty]
+    public partial string Total { get; set; } = None;
+
+    [ObservableProperty]
+    public partial string TotalDown { get; set; } = None;
+
+    [ObservableProperty]
+    public partial string TotalUp { get; set; } = None;
+
+    [ObservableProperty]
+    public partial string RateDown { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string RateUp { get; set; } = "";
+
+    /// <summary>Endpoint del primer peer de la configuración (el servidor al que se conecta).</summary>
+    [ObservableProperty]
+    public partial string Server { get; set; } = None;
+
+    private void ResetStats() => (Elapsed, Total, TotalDown, TotalUp, RateDown, RateUp) = (None, None, None, None, "", "");
 
     // Gráfica de los últimos 60 s (bajada y subida con la misma escala). Tamaño fijo = el del lienzo de HomePage.
-    public const double ChartWidth = 240, ChartHeight = 60;
+    public const double ChartWidth = 300, ChartHeight = 64;
     private const int HistorySeconds = 60;
     private readonly List<long> rxHistory = [], txHistory = [];
 
@@ -75,7 +99,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     /// <summary>Lee los contadores del adaptador del túnel. No requiere admin ni toca claves.</summary>
     public void Tick()
     {
-        if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; connectedSince = null; Session = ""; if (rxHistory.Count > 0) ClearChart(); return; }
+        if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; connectedSince = null; ResetStats(); if (rxHistory.Count > 0) ClearChart(); return; }
 
         var name = TunnelName;
         var nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == name);
@@ -87,7 +111,12 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         last = now;
         UpdateChart(rate);
         connectedSince ??= now.At; // shortcut: la duración cuenta desde el primer sondeo con el adaptador activo (si se reabre la app con el túnel ya activo, desde la reapertura)
-        Session = TrafficSample.FormatSession(now.At - connectedSince.Value, now.RxBytes, now.TxBytes);
+        Elapsed = TrafficSample.FormatDuration(now.At - connectedSince.Value);
+        Total = TrafficSample.FormatBytes(now.RxBytes + now.TxBytes);
+        TotalDown = TrafficSample.FormatBytes(now.RxBytes);
+        TotalUp = TrafficSample.FormatBytes(now.TxBytes);
+        RateDown = $"{TrafficSample.FormatBytes(rate.RxPerSecond)}/s";
+        RateUp = $"{TrafficSample.FormatBytes(rate.TxPerSecond)}/s";
 
         Traffic = $"↓ {TrafficSample.FormatBytes(now.RxBytes)} ({TrafficSample.FormatBytes(rate.RxPerSecond)}/s)   " +
                   $"↑ {TrafficSample.FormatBytes(now.TxBytes)} ({TrafficSample.FormatBytes(rate.TxPerSecond)}/s)";
@@ -114,7 +143,19 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
 
     public string ActionLabel => IsConnected ? "Desconectar" : "Conectar";
 
-    partial void OnConfPathChanged(string? value) => OnPropertyChanged(nameof(ConfName));
+    partial void OnConfPathChanged(string? value)
+    {
+        OnPropertyChanged(nameof(ConfName));
+        Server = ReadServer(value);
+    }
+
+    // Solo el endpoint (no es secreto) para la tarjeta del servidor; si el .conf no se puede leer queda "—" y el error real sale al conectar.
+    private static string ReadServer(string? path)
+    {
+        if (path is null) return None;
+        try { return WgConfig.Parse(File.ReadAllText(path)).Peers.FirstOrDefault()?.Endpoint ?? None; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or InvalidOperationException) { return None; }
+    }
 
     [RelayCommand]
     private async Task ToggleAsync()

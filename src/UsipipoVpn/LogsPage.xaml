@@ -4,7 +4,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Padding="24" RowSpacing="16" MaxWidth="720" HorizontalAlignment="Stretch">
+    <Border Style="{StaticResource CardBorderStyle}" Margin="16" MaxWidth="1000" HorizontalAlignment="Center" VerticalAlignment="Stretch">
+    <Grid RowSpacing="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -46,4 +47,5 @@
             TextWrapping="Wrap"
             Text="Solo eventos de la app, sin claves. Se guardan en memoria y se pierden al cerrarla." />
     </Grid>
+    </Border>
 </Page>

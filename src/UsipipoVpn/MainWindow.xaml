@@ -24,6 +24,7 @@
             x:Name="Nav"
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
+            PaneDisplayMode="Top"
             IsSettingsVisible="True"
             SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>

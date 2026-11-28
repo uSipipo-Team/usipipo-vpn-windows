@@ -12,8 +12,15 @@ public partial class RoutesViewModel : ObservableObject
 {
     public ObservableCollection<string> Entries { get; } = [];
 
+    public RoutesViewModel() => Entries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Summary));
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Summary))]
     public partial int ModeIndex { get; set; }
+
+    /// <summary>Resumen de una línea para la tarjeta de Inicio.</summary>
+    public string Summary => IsFullTunnel ? "Todo el tráfico por la VPN"
+        : Mode == RouteMode.Only ? $"Solo {Entries.Count} destino(s) por la VPN" : $"Todo menos {Entries.Count} destino(s)";
 
     [ObservableProperty]
     public partial string NewEntry { get; set; } = "";
