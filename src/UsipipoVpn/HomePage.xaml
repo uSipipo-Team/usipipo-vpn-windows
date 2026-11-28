@@ -76,13 +76,23 @@
                     <TextBlock
                         Text="{x:Bind ViewModel.Status, Mode=OneWay}" AutomationProperties.AutomationId="HomeStatus"
                         Style="{StaticResource TitleTextBlockStyle}" TextWrapping="Wrap" />
-                    <TextBlock
-                        Text="{x:Bind ViewModel.ConfName, Mode=OneWay}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Grid Margin="0,8,0,0" ColumnSpacing="6" MinWidth="240">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox ItemsSource="{x:Bind ViewModel.Profiles, Mode=OneTime}" SelectedItem="{x:Bind ViewModel.SelectedProfile, Mode=TwoWay}"
+                                  IsEnabled="{x:Bind ViewModel.CanSwitch, Mode=OneWay}" HorizontalAlignment="Stretch"
+                                  PlaceholderText="Sin configuración" AutomationProperties.AutomationId="HomeProfileList"
+                                  AutomationProperties.Name="Perfil de configuración" />
+                        <Button Grid.Column="1" Command="{x:Bind ViewModel.RemoveProfileCommand}" IsEnabled="{x:Bind ViewModel.CanSwitch, Mode=OneWay}"
+                                AutomationProperties.AutomationId="HomeRemoveProfile" AutomationProperties.Name="Quitar perfil de la lista"
+                                ToolTipService.ToolTip="Quitar de la lista (no borra el archivo)">
+                            <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                        </Button>
+                    </Grid>
                     <Button
-                        Margin="0,12,0,0"
-                        Content="Importar configuración…"
+                        Content="Añadir configuración…"
                         Click="Import_Click" AutomationProperties.AutomationId="HomeImportButton" />
                 </StackPanel>
             </Grid>

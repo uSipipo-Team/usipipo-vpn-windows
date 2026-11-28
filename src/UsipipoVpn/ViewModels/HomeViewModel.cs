@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Net.NetworkInformation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,11 +18,34 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     public partial string? ConfPath { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActionLabel))]
+    [NotifyPropertyChangedFor(nameof(ActionLabel), nameof(CanSwitch))]
     public partial bool IsConnected { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSwitch))]
     public partial bool IsBusy { get; set; }
+
+    /// <summary>Perfiles .conf conocidos (rutas; el archivo no se copia ni se borra al quitarlo de la lista).</summary>
+    public ObservableCollection<ProfileItem> Profiles { get; } = [];
+
+    /// <summary>Cambiar o quitar perfil solo con el túnel parado: el .conf temporal en uso es el del perfil activo.</summary>
+    public bool CanSwitch => !IsConnected && !IsBusy;
+
+    public ProfileItem? SelectedProfile
+    {
+        get => Profiles.FirstOrDefault(p => string.Equals(p.Path, ConfPath, StringComparison.OrdinalIgnoreCase));
+        set { if (value is not null && CanSwitch) ConfPath = value.Path; }
+    }
+
+    [RelayCommand]
+    private void RemoveProfile()
+    {
+        if (!CanSwitch || SelectedProfile is not { } current) return;
+        var i = Profiles.IndexOf(current);
+        Profiles.Remove(current);
+        ConfPath = Profiles.Count == 0 ? null : Profiles[Math.Min(i, Profiles.Count - 1)].Path;
+        OnPropertyChanged(nameof(SelectedProfile));
+    }
 
     [ObservableProperty]
     public partial string Traffic { get; set; } = "";
@@ -211,6 +235,9 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
 
     partial void OnConfPathChanged(string? value)
     {
+        if (value is not null && !Profiles.Any(p => string.Equals(p.Path, value, StringComparison.OrdinalIgnoreCase)))
+            Profiles.Add(new ProfileItem(value));
+        OnPropertyChanged(nameof(SelectedProfile));
         OnPropertyChanged(nameof(ConfName));
         Server = ReadServer(value);
     }
@@ -317,4 +344,10 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         try { File.Delete(tempConf); } catch (IOException) { /* se reintenta en la siguiente desconexión */ }
         tempConf = null;
     }
+}
+
+/// <summary>Perfil .conf para la lista desplegable: se muestra por nombre de archivo.</summary>
+public sealed record ProfileItem(string Path)
+{
+    public override string ToString() => System.IO.Path.GetFileNameWithoutExtension(Path);
 }

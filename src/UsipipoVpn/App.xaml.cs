@@ -56,14 +56,16 @@ public partial class App : Application
         // Se restaura la sesión anterior ANTES de suscribir el guardado, para no reescribir el archivo al cargar.
         var saved = Services.StateStore.Load();
         Routes.Restore(saved.ModeIndex, saved.Entries);
+        foreach (var p in saved.Profiles ?? []) if (File.Exists(p)) Home.Profiles.Add(new ViewModels.ProfileItem(p));
         if (saved.ConfPath is { } conf && conf.EndsWith(".conf", StringComparison.OrdinalIgnoreCase) && File.Exists(conf)) Home.ConfPath = conf;
         Home.BlockAds = saved.AdBlock;
         Look.Load(saved);
         Home.AdBlockDns = () => Look.AdBlockDns;
 
         void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath, Home.BlockAds,
-            Look.PaletteId, Look.ChartStyle, Look.Cards, Look.AdBlockList, Look.CustomDns));
+            Look.PaletteId, Look.ChartStyle, Look.Cards, Look.AdBlockList, Look.CustomDns, [.. Home.Profiles.Select(p => p.Path)]));
         Routes.Entries.CollectionChanged += (_, _) => Save();
+        Home.Profiles.CollectionChanged += (_, _) => Save();
         Routes.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Routes.ModeIndex)) Save(); };
         Home.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Home.ConfPath) or nameof(Home.BlockAds)) Save(); };
         Look.PropertyChanged += (_, _) => Save();
