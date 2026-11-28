@@ -35,6 +35,11 @@
             <Polyline Points="{x:Bind ViewModel.TxPoints, Mode=OneWay}" StrokeThickness="2"
                       Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
         </Grid>
+        <TextBlock
+            Text="{x:Bind ViewModel.Session, Mode=OneWay}" AutomationProperties.AutomationId="HomeSession"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            HorizontalAlignment="Center" />
         <Button
             Content="Importar configuración…"
             HorizontalAlignment="Stretch"

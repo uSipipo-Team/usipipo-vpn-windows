@@ -32,4 +32,15 @@ public readonly record struct TrafficSample(long RxBytes, long TxBytes, DateTime
             ? $"{bytes} B"
             : string.Create(CultureInfo.InvariantCulture, $"{value:0.0} {units[unit]}");
     }
+
+    /// <summary>hh:mm:ss; las horas no se reinician a las 24 y un valor negativo se muestra como 0.</summary>
+    public static string FormatDuration(TimeSpan elapsed)
+    {
+        if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
+        return string.Create(CultureInfo.InvariantCulture, $"{(long)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}");
+    }
+
+    /// <summary>Fila de resumen de la sesión: duración y volumen total (bajada + subida).</summary>
+    public static string FormatSession(TimeSpan elapsed, long rxBytes, long txBytes)
+        => $"Duración {FormatDuration(elapsed)} · Total {FormatBytes(rxBytes + txBytes)}";
 }

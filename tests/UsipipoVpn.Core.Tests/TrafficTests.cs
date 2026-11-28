@@ -51,4 +51,17 @@ public class TrafficTests
     [InlineData(3_221_225_472, "3.0 GB")]
     public void FormatBytes_uses_binary_units(long bytes, string expected)
         => Assert.Equal(expected, TrafficSample.FormatBytes(bytes));
+
+    [Theory]
+    [InlineData(0, "00:00:00")]
+    [InlineData(59, "00:00:59")]
+    [InlineData(3661, "01:01:01")]
+    [InlineData(90_000, "25:00:00")] // las horas no se reinician a las 24
+    [InlineData(-5, "00:00:00")]     // un reloj que retrocede no produce negativos
+    public void FormatDuration_is_hh_mm_ss(int seconds, string expected)
+        => Assert.Equal(expected, TrafficSample.FormatDuration(TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public void FormatSession_shows_duration_and_total_volume()
+        => Assert.Equal("Duración 00:01:05 · Total 3.0 KB", TrafficSample.FormatSession(TimeSpan.FromSeconds(65), 1_024, 2_048));
 }

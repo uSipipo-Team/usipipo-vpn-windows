@@ -27,6 +27,10 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     public partial string Traffic { get; set; } = "";
 
     private TrafficSample? last;
+    private DateTimeOffset? connectedSince;
+
+    [ObservableProperty]
+    public partial string Session { get; set; } = "";
 
     // Gráfica de los últimos 60 s (bajada y subida con la misma escala). Tamaño fijo = el del lienzo de HomePage.
     public const double ChartWidth = 240, ChartHeight = 60;
@@ -71,7 +75,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     /// <summary>Lee los contadores del adaptador del túnel. No requiere admin ni toca claves.</summary>
     public void Tick()
     {
-        if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; if (rxHistory.Count > 0) ClearChart(); return; }
+        if (!IsConnected || ConfPath is null) { last = null; Traffic = ""; connectedSince = null; Session = ""; if (rxHistory.Count > 0) ClearChart(); return; }
 
         var name = TunnelName;
         var nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == name);
@@ -82,6 +86,8 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         var rate = last is { } p ? TrafficSample.RateBetween(p, now) : default;
         last = now;
         UpdateChart(rate);
+        connectedSince ??= now.At; // shortcut: la duración cuenta desde el primer sondeo con el adaptador activo (si se reabre la app con el túnel ya activo, desde la reapertura)
+        Session = TrafficSample.FormatSession(now.At - connectedSince.Value, now.RxBytes, now.TxBytes);
 
         Traffic = $"↓ {TrafficSample.FormatBytes(now.RxBytes)} ({TrafficSample.FormatBytes(rate.RxPerSecond)}/s)   " +
                   $"↑ {TrafficSample.FormatBytes(now.TxBytes)} ({TrafficSample.FormatBytes(rate.TxPerSecond)}/s)";
