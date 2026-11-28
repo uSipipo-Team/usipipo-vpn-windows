@@ -1,43 +1,44 @@
 namespace UsipipoVpn.Core;
 
-/// <summary>Lista de bloqueo por DNS: un resolvedor público que filtra dominios con sus propias listas.</summary>
-public sealed record AdBlockList(string Id, string Title, string Description, string Dns);
+/// <summary>Una lista de bloqueo descargable. Solo se usan sus reglas de dominio.</summary>
+public sealed record AdBlockSource(string Id, string Title, string Description, string Url);
 
-/// <summary>Bloqueo de anuncios y rastreadores por DNS: se sustituye el DNS del .conf por uno que filtra con listas de bloqueo.</summary>
+/// <summary>
+/// Bloqueo de anuncios y rastreadores. La app descarga las listas elegidas (se pueden activar varias a la vez), las une y
+/// resuelve el DNS en local: lo bloqueado recibe 0.0.0.0 y el resto se reenvía por DNS sobre HTTPS. El túnel usa ese
+/// resolvedor local como DNS (<see cref="ProxyDns"/>).
+/// </summary>
 public static class AdBlock
 {
-    /// <summary>AdGuard DNS (público, con las listas de bloqueo de anuncios y rastreadores de AdGuard).</summary>
-    public const string Dns = "94.140.14.14, 94.140.15.15";
+    /// <summary>DNS que se escribe en el .conf temporal: el filtro local de esta app (escucha en el puerto 53 del bucle local).</summary>
+    public const string ProxyDns = "127.0.0.1";
 
-    public const string CustomId = "custom";
+    /// <summary>Resolvedores DoH a los que se reenvía lo no bloqueado, por IP (no hace falta resolver su nombre). Se prueban en orden.</summary>
+    public static IReadOnlyList<string> Upstreams { get; } = ["https://1.1.1.1/dns-query", "https://1.0.0.1/dns-query"];
 
-    public static IReadOnlyList<AdBlockList> Lists { get; } =
+    public static IReadOnlyList<AdBlockSource> Sources { get; } =
     [
-        new("adguard", "AdGuard DNS", "Anuncios y rastreadores (listas de AdGuard).", Dns),
-        new("adguard-family", "AdGuard Familia", "Anuncios, rastreadores y contenido para adultos.", "94.140.14.15, 94.140.15.16"),
-        new("cloudflare-security", "Cloudflare Seguridad", "Solo malware y phishing; no bloquea anuncios.", "1.1.1.2, 1.0.0.2"),
-        new("quad9", "Quad9", "Solo dominios maliciosos; no bloquea anuncios.", "9.9.9.9, 149.112.112.112"),
+        new("adguard", "AdGuard DNS filter", "Anuncios y rastreadores. Equilibrada: la opción recomendada.",
+            "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"),
+        new("oisd-small", "OISD small", "Anuncios, rastreadores y malware, pensada para no romper webs.",
+            "https://small.oisd.nl/domainswild2"),
+        new("stevenblack", "StevenBlack Unified", "Anuncios y malware (lista hosts muy extendida).",
+            "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"),
+        new("peterlowe", "Peter Lowe", "Servidores de anuncios y rastreo, lista corta y conservadora.",
+            "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext"),
+        new("antimalware", "Anti-Malware (DandelionSprout)", "Solo malware y phishing; no bloquea anuncios.",
+            "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt"),
     ];
 
-    /// <summary>Id de lista válido (o "custom") o AdGuard: nunca se confía en un valor guardado sin comprobarlo.</summary>
-    public static string NormalizeId(string? id) => id == CustomId || Lists.Any(l => l.Id == id) ? id! : Lists[0].Id;
+    /// <summary>Ids válidos y sin repetir; nulo (nunca elegido) = AdGuard. Una selección vacía explícita se respeta: no se confía en lo guardado sin comprobarlo.</summary>
+    public static IReadOnlyList<string> NormalizeIds(IEnumerable<string>? ids) =>
+        ids is null
+            ? [Sources[0].Id]
+            : [.. ids.Where(id => !string.IsNullOrEmpty(id) && Sources.Any(s => s.Id == id)).Distinct()];
 
-    /// <summary>DNS que se escribe en el .conf: el de la lista elegida, o el propio del usuario si es válido (si no, AdGuard).</summary>
-    public static string DnsFor(string? id, string? custom)
-    {
-        if (id == CustomId && NormalizeCustom(custom) is { } own) return own;
-        return (Lists.FirstOrDefault(l => l.Id == id) ?? Lists[0]).Dns;
-    }
+    /// <summary>Tope de las reglas propias: el texto acaba en state.json y se analiza en cada conexión.</summary>
+    public const int MaxRulesLength = 20_000;
 
-    /// <summary>Una o dos IP (IPv4 o IPv6) separadas por coma o espacio, devueltas como "a, b"; si algo no es una IP, nulo.</summary>
-    /// <remarks>Se valida en el límite de confianza: el valor acaba dentro del .conf que lee el servicio del túnel.</remarks>
-    public static string? NormalizeCustom(string? text)
-    {
-        var parts = (text ?? "").Split([',', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length is 1 or 2 && parts.All(IsIp) ? string.Join(", ", parts) : null;
-    }
-
-    // TryParse acepta "1" o "1.1": se exige la forma completa. Sin '%' (ámbito IPv6), que no tiene sentido en un DNS de túnel.
-    private static bool IsIp(string s) =>
-        !s.Contains('%') && (s.Contains(':') || s.Count(c => c == '.') == 3) && System.Net.IPAddress.TryParse(s, out _);
+    public static string? NormalizeRules(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : text.Length > MaxRulesLength ? text[..MaxRulesLength] : text;
 }

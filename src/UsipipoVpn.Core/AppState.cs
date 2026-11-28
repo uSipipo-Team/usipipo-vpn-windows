@@ -7,7 +7,7 @@ namespace UsipipoVpn.Core;
 /// Estado que se recuerda entre sesiones: rutas, último .conf, bloqueo de anuncios (y su lista) y apariencia
 /// (paleta, estilo de gráfica y tarjetas visibles de Inicio). Nunca contiene claves.
 /// </summary>
-/// <remarks>ChartStyle: 0 = línea, 1 = área. Cards: máscara de <see cref="HomeCards"/>. CustomDns solo se usa con AdBlockList = "custom".</remarks>
+/// <remarks>ChartStyle: 0 = línea, 1 = área. Cards: máscara de <see cref="HomeCards"/>. AdBlockSources = ids de listas activas (varias a la vez); AdBlockRules = reglas propias (una por linea, @@ = excepcion).</remarks>
 public sealed record AppState(
     int ModeIndex,
     IReadOnlyList<string> Entries,
@@ -16,9 +16,10 @@ public sealed record AppState(
     string Palette = Palettes.Default,
     int ChartStyle = 0,
     int Cards = (int)HomeCards.All,
-    string AdBlockList = "adguard",
-    string? CustomDns = null,
-    IReadOnlyList<string>? Profiles = null)
+    IReadOnlyList<string>? Profiles = null,
+    IReadOnlyList<string>? AdBlockSources = null,
+    string? AdBlockRules = null,
+    bool AutoConnect = false)
 {
     public static AppState Default { get; } = new(0, [], null);
 
@@ -55,9 +56,10 @@ public sealed record AppState(
             Palettes.Normalize(raw.Palette),
             raw.ChartStyle is 1 ? 1 : 0,
             raw.Cards & (int)HomeCards.All,
-            Core.AdBlock.NormalizeId(raw.AdBlockList),
-            Core.AdBlock.NormalizeCustom(raw.CustomDns),
-            profiles);
+            profiles,
+            Core.AdBlock.NormalizeIds(raw.AdBlockSources),
+            Core.AdBlock.NormalizeRules(raw.AdBlockRules),
+            raw.AutoConnect);
     }
 }
 

@@ -57,60 +57,20 @@ public class PalettesTests
     }
 }
 
-public class AdBlockListsTests
-{
-    [Fact]
-    public void La_lista_por_defecto_es_adguard_y_coincide_con_Dns() => Assert.Equal(AdBlock.Dns, AdBlock.DnsFor("adguard", null));
-
-    [Fact]
-    public void Todas_las_listas_tienen_ids_unicos_e_ips_validas()
-    {
-        Assert.Equal(AdBlock.Lists.Count, AdBlock.Lists.Select(l => l.Id).Distinct().Count());
-        Assert.All(AdBlock.Lists, l => Assert.NotNull(AdBlock.NormalizeCustom(l.Dns)));
-    }
-
-    [Fact]
-    public void Un_id_desconocido_usa_adguard() => Assert.Equal(AdBlock.Dns, AdBlock.DnsFor("nope", null));
-
-    [Theory]
-    [InlineData("1.1.1.1", "1.1.1.1")]
-    [InlineData("1.1.1.1,8.8.8.8", "1.1.1.1, 8.8.8.8")]
-    [InlineData(" 9.9.9.9   149.112.112.112 ", "9.9.9.9, 149.112.112.112")]
-    [InlineData("2606:4700:4700::1111", "2606:4700:4700::1111")]
-    public void El_dns_personalizado_valido_se_normaliza(string input, string expected) => Assert.Equal(expected, AdBlock.NormalizeCustom(input));
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("dns.google")]
-    [InlineData("1")]
-    [InlineData("1.1")]
-    [InlineData("1.1.1.1;rm")]
-    [InlineData("fe80::1%2")]
-    [InlineData("1.1.1.1,2.2.2.2,3.3.3.3")]
-    public void El_dns_personalizado_invalido_es_nulo(string? input) => Assert.Null(AdBlock.NormalizeCustom(input));
-
-    [Fact]
-    public void La_lista_personalizada_usa_el_dns_del_usuario_y_si_es_invalido_cae_a_adguard()
-    {
-        Assert.Equal("1.1.1.1", AdBlock.DnsFor("custom", "1.1.1.1"));
-        Assert.Equal(AdBlock.Dns, AdBlock.DnsFor("custom", "nope"));
-    }
-}
-
 public class AppStateAppearanceTests
 {
     [Fact]
     public void La_apariencia_se_guarda_y_se_recupera()
     {
         var cards = (int)(HomeCards.Elapsed | HomeCards.Server);
-        var back = AppState.Parse(new AppState(0, [], null, true, "oceano", 1, cards, "adguard-family", "9.9.9.9").ToJson());
+        var back = AppState.Parse(new AppState(0, [], null, true, "oceano", 1, cards, AdBlockSources: ["stevenblack", "oisd-small"], AdBlockRules: "a.test", AutoConnect: true).ToJson());
 
         Assert.Equal("oceano", back.Palette);
         Assert.Equal(1, back.ChartStyle);
         Assert.Equal(cards, back.Cards);
-        Assert.Equal("adguard-family", back.AdBlockList);
-        Assert.Equal("9.9.9.9", back.CustomDns);
+        Assert.Equal(["stevenblack", "oisd-small"], back.AdBlockSources);
+        Assert.Equal("a.test", back.AdBlockRules);
+        Assert.True(back.AutoConnect);
     }
 
     [Fact]
@@ -121,20 +81,20 @@ public class AppStateAppearanceTests
         Assert.Equal("usipipo", s.Palette);
         Assert.Equal(0, s.ChartStyle);
         Assert.Equal((int)HomeCards.All, s.Cards);
-        Assert.Equal("adguard", s.AdBlockList);
-        Assert.Null(s.CustomDns);
+        Assert.Equal(["adguard"], s.AdBlockSources);
+        Assert.Null(s.AdBlockRules); Assert.False(s.AutoConnect);
     }
 
     [Fact]
     public void Los_valores_invalidos_se_corrigen()
     {
-        var s = AppState.Parse("""{"ModeIndex":0,"Entries":[],"ConfPath":null,"Palette":"x","ChartStyle":9,"Cards":-1,"AdBlockList":"nope","CustomDns":"dns.google"}""");
+        var s = AppState.Parse("""{"ModeIndex":0,"Entries":[],"ConfPath":null,"Palette":"x","ChartStyle":9,"Cards":-1,"AdBlockSources":["nope","oisd-small","oisd-small"],"AutoConnect":true}""");
 
         Assert.Equal("usipipo", s.Palette);
         Assert.Equal(0, s.ChartStyle);
         Assert.Equal((int)HomeCards.All, s.Cards);
-        Assert.Equal("adguard", s.AdBlockList);
-        Assert.Null(s.CustomDns);
+        Assert.Equal(["oisd-small"], s.AdBlockSources);
+        Assert.True(s.AutoConnect);
     }
 
     [Fact]

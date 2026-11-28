@@ -109,7 +109,7 @@ public sealed record WgConfig(
     public WgConfig WithAllowedIps(string allowedIps) =>
         this with { Peers = Peers.Select(p => p with { AllowedIps = allowedIps }).ToList() };
 
-    /// <summary>Copia con otro DNS (bloqueo de anuncios por DNS: <see cref="AdBlock.Dns"/>).</summary>
+    /// <summary>Copia con otro DNS (bloqueo de anuncios por DNS: <see cref="AdBlock.ProxyDns"/>).</summary>
     public WgConfig WithDns(string dns) => this with { Dns = dns };
 
     public string Serialize() => Write(false);

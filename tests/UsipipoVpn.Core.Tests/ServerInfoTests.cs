@@ -76,17 +76,17 @@ public class AdBlockTests
     public void WithDns_sustituye_el_dns_y_conserva_el_resto()
     {
         var cfg = WgConfig.Parse($"[Interface]\nPrivateKey = {Key}\nAddress = 10.0.0.2/32\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = {Key}\nEndpoint = 203.0.113.7:51820\nAllowedIPs = 0.0.0.0/0\n");
-        var blocked = cfg.WithDns(AdBlock.Dns);
+        var blocked = cfg.WithDns(AdBlock.ProxyDns);
 
-        Assert.Equal(AdBlock.Dns, blocked.Dns);
+        Assert.Equal(AdBlock.ProxyDns, blocked.Dns);
         Assert.Equal(cfg.Address, blocked.Address);
         Assert.Equal(cfg.Peers, blocked.Peers);
-        Assert.Contains($"DNS = {AdBlock.Dns}", blocked.Serialize());
+        Assert.Contains($"DNS = {AdBlock.ProxyDns}", blocked.Serialize());
     }
 
     [Fact]
     public void El_dns_del_bloqueador_son_ips_validas() =>
-        Assert.All(AdBlock.Dns.Split(',', StringSplitOptions.TrimEntries), ip => Assert.True(System.Net.IPAddress.TryParse(ip, out _)));
+        Assert.All(AdBlock.ProxyDns.Split(',', StringSplitOptions.TrimEntries), ip => Assert.True(System.Net.IPAddress.TryParse(ip, out _)));
 }
 
 public class AppStateAdBlockTests
