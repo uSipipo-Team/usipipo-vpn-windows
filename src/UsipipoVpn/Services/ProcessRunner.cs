@@ -16,6 +16,13 @@ public sealed class ProcessRunner : IProcessRunner
 {
     public const int UacCancelled = 1223;
 
+    /// <summary>¿Existe la tubería del servicio auxiliar? Solo lista las tuberías (no se conecta). Si no se puede saber, true: no alarmar.</summary>
+    public static bool HelperAvailable()
+    {
+        try { return Directory.EnumerateFiles(@"\\.\pipe\").Any(p => p.EndsWith(HelperProtocol.PipeName, StringComparison.OrdinalIgnoreCase)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+    }
+
     public async Task<RunResult> RunAsync(Command command, bool elevated, CancellationToken ct = default)
     {
         if (elevated && HelperProtocol.ToRequest(command, SecureRunDir.Dir) is { } request

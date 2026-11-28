@@ -92,6 +92,8 @@ public partial class App : Application
         Log.Info("Aplicación iniciada");
         if (Core.EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists) is null)
             Log.Info("El motor del túnel se instalará al conectar por primera vez (pide permiso de administrador)");
+        else if (!Services.ProcessRunner.HelperAvailable())
+            Log.Info("Servicio auxiliar no disponible: conectar y desconectar pedirá permiso de administrador (Setup.exe lo instala)");
     }
 
     /// <summary>Registro de eventos en memoria, compartido por toda la sesión (página Registros).</summary>

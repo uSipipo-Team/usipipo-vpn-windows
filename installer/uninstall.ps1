@@ -5,6 +5,15 @@ Get-Process -Name 'UsipipoVpn' -ErrorAction SilentlyContinue | Stop-Process -For
 
 # Servicios de tunel que son NUESTROS (el binario vive en nuestra carpeta), no los del WireGuard oficial.
 $engine = Join-Path $env:ProgramFiles 'uSipipo VPN\engine'
+
+# Servicio auxiliar (conecta/desconecta sin UAC): se para y se borra antes de quitar su exe.
+sc.exe stop uSipipoVpnHelper | Out-Null
+for ($i = 0; $i -lt 50; $i++) {
+    $h = Get-Service -Name uSipipoVpnHelper -ErrorAction SilentlyContinue
+    if (-not $h -or $h.Status -eq 'Stopped') { break }
+    Start-Sleep -Milliseconds 200
+}
+sc.exe delete uSipipoVpnHelper | Out-Null
 Get-CimInstance Win32_Service | Where-Object { $_.Name -like 'WireGuardTunnel$*' -and $_.PathName -like "*$engine*" } | ForEach-Object {
     sc.exe stop $_.Name | Out-Null
     Start-Sleep 2

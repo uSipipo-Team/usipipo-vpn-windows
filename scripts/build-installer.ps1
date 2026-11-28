@@ -35,6 +35,10 @@ Copy-Item $msix (Join-Path $stage 'app.msix')
 Copy-Item $cer (Join-Path $stage 'usipipo.cer')
 Copy-Item (Join-Path $rtDir '*.msix') $stage
 Copy-Item (Join-Path $root 'installer\install.ps1') $stage
+# Motor propio (tunnel.dll, wireguard.dll, usipipo-engine.exe, licencias, SHA256SUMS.txt): lo instala install.ps1 en Program Files.
+$eng = Join-Path $root 'engine\amd64'
+if (-not (Test-Path (Join-Path $eng 'usipipo-engine.exe'))) { throw 'Falta engine\amd64: ejecuta scripts\fetch-engine.ps1' }
+Copy-Item (Join-Path $eng '*') $stage
 
 $defs = @("/DAppVersion=$ver")
 $pkg = Get-AppxPackage -Name 'UsipipoTeam.UsipipoVpn' | Select-Object -First 1
