@@ -53,6 +53,15 @@ public class EngineInstallTests
     }
 
     [Fact]
+    public void CopyCommand_CopiaElExeElUltimo()
+    {
+        // EngineLocator.Find solo mira el exe: si un hash falla a mitad, no debe quedar un exe "instalado" sin sus DLL verificadas.
+        var s = Script(EngineInstall.CopyCommand(@"C:\s", @"C:\d", Hashes));
+        Assert.True(s.IndexOf("usipipo-engine.exe", StringComparison.Ordinal) > s.IndexOf("tunnel.dll", StringComparison.Ordinal));
+        Assert.True(s.IndexOf("usipipo-engine.exe", StringComparison.Ordinal) > s.IndexOf("wireguard.dll", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void CopyCommand_SinHashDeUnaPiezaLanza()
     {
         var incompleto = new Dictionary<string, string> { ["tunnel.dll"] = HashTunnel };

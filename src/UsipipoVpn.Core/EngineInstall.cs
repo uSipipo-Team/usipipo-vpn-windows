@@ -12,7 +12,8 @@ namespace UsipipoVpn.Core;
 /// </remarks>
 public static partial class EngineInstall
 {
-    private static readonly string[] Files = ["usipipo-engine.exe", "tunnel.dll", "wireguard.dll"];
+    // El exe va el último: EngineLocator.Find solo lo mira a él, así que un fallo de hash a mitad no deja un motor "instalado".
+    private static readonly string[] Files = ["tunnel.dll", "wireguard.dll", "usipipo-engine.exe"];
 
     public static Command CopyCommand(string sourceDir, string destDir, IReadOnlyDictionary<string, string> sha256ByFile)
     {
