@@ -1,12 +1,16 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO.Pipes;
+using System.Text;
 using UsipipoVpn.Core;
 
 namespace UsipipoVpn.Services;
 
 /// <summary>
 /// Ejecuta solo el motor propio instalado (<c>usipipo-engine.exe</c>) y el PowerShell de System32 (copia del motor).
-/// Con <c>elevated</c> pide UAC y NO captura la salida (no es posible con runas): solo devuelve el código de salida.
+/// Conectar y desconectar van primero por el servicio auxiliar que instala el instalador (sin UAC); si no está
+/// (instalación de desarrollo o servicio parado) se cae a UAC. Con UAC no se captura la salida (no es posible con
+/// runas): solo se devuelve el código de salida.
 /// </summary>
 public sealed class ProcessRunner : IProcessRunner
 {
@@ -14,6 +18,10 @@ public sealed class ProcessRunner : IProcessRunner
 
     public async Task<RunResult> RunAsync(Command command, bool elevated, CancellationToken ct = default)
     {
+        if (elevated && HelperProtocol.ToRequest(command, SecureRunDir.Dir) is { } request
+            && await TryHelperAsync(request, ct) is { } code)
+            return new RunResult(code, "");
+
         var exe = command.File switch
         {
             EngineLocator.ExeName => EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists)
@@ -36,6 +44,28 @@ public sealed class ProcessRunner : IProcessRunner
         catch (Win32Exception ex) when (ex.NativeErrorCode == UacCancelled)
         {
             return new RunResult(UacCancelled, "");
+        }
+    }
+
+    /// <summary>Pide la operación al servicio auxiliar. Devuelve su código de salida, o null si no está disponible (→ UAC).</summary>
+    private static async Task<int?> TryHelperAsync(string request, CancellationToken ct)
+    {
+        try
+        {
+            await using var pipe = new NamedPipeClientStream(".", HelperProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            await pipe.ConnectAsync(1000, ct);   // sin servicio no existe la tubería: se agota enseguida
+            await pipe.WriteAsync(Encoding.ASCII.GetBytes(request), ct);
+            await pipe.FlushAsync(ct);
+
+            // Instalar/quitar tarda unos segundos como mucho; el servicio responde y cierra.
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(30));
+            using var reader = new StreamReader(pipe, Encoding.ASCII, leaveOpen: true);
+            return HelperProtocol.ParseReply(await reader.ReadLineAsync(limit.Token));
+        }
+        catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException or OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            return null;
         }
     }
 }
