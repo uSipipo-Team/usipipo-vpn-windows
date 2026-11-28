@@ -3,8 +3,21 @@ using System.Text.Json.Serialization;
 
 namespace UsipipoVpn.Core;
 
-/// <summary>Estado que se recuerda entre sesiones: modo de rutas, destinos, último .conf elegido y bloqueo de anuncios. Nunca contiene claves.</summary>
-public sealed record AppState(int ModeIndex, IReadOnlyList<string> Entries, string? ConfPath, bool AdBlock = false)
+/// <summary>
+/// Estado que se recuerda entre sesiones: rutas, último .conf, bloqueo de anuncios (y su lista) y apariencia
+/// (paleta, estilo de gráfica y tarjetas visibles de Inicio). Nunca contiene claves.
+/// </summary>
+/// <remarks>ChartStyle: 0 = línea, 1 = área. Cards: máscara de <see cref="HomeCards"/>. CustomDns solo se usa con AdBlockList = "custom".</remarks>
+public sealed record AppState(
+    int ModeIndex,
+    IReadOnlyList<string> Entries,
+    string? ConfPath,
+    bool AdBlock = false,
+    string Palette = Palettes.Default,
+    int ChartStyle = 0,
+    int Cards = (int)HomeCards.All,
+    string AdBlockList = "adguard",
+    string? CustomDns = null)
 {
     public static AppState Default { get; } = new(0, [], null);
 
@@ -26,7 +39,16 @@ public sealed record AppState(int ModeIndex, IReadOnlyList<string> Entries, stri
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        return new AppState(raw.ModeIndex is 1 ? 1 : 0, entries, string.IsNullOrWhiteSpace(raw.ConfPath) ? null : raw.ConfPath, raw.AdBlock);
+        return new AppState(
+            raw.ModeIndex is 1 ? 1 : 0,
+            entries,
+            string.IsNullOrWhiteSpace(raw.ConfPath) ? null : raw.ConfPath,
+            raw.AdBlock,
+            Palettes.Normalize(raw.Palette),
+            raw.ChartStyle is 1 ? 1 : 0,
+            raw.Cards & (int)HomeCards.All,
+            Core.AdBlock.NormalizeId(raw.AdBlockList),
+            Core.AdBlock.NormalizeCustom(raw.CustomDns));
     }
 }
 

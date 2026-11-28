@@ -22,4 +22,8 @@ public static class Sparkline
 
         return points;
     }
+
+    /// <summary>Polígono para rellenar bajo la línea: los mismos puntos más dos vértices en la base (derecha e izquierda). Sin línea, sin área.</summary>
+    public static (double X, double Y)[] Area((double X, double Y)[] line, double height) =>
+        line.Length < 2 ? [] : [.. line, (line[^1].X, height), (line[0].X, height)];
 }

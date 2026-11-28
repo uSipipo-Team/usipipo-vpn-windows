@@ -51,10 +51,3 @@ public static class ServerInfo
     private static string Text(JsonElement r, string name) =>
         r.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
 }
-
-/// <summary>Bloqueo de anuncios y rastreadores por DNS: se sustituye el DNS del .conf por uno que filtra con listas de bloqueo.</summary>
-public static class AdBlock
-{
-    // AdGuard DNS (público, con las listas de bloqueo de anuncios y rastreadores de AdGuard).
-    public const string Dns = "94.140.14.14, 94.140.15.15";
-}
