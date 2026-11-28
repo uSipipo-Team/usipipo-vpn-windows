@@ -15,11 +15,8 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon("Assets/AppIcon.ico");
 
-        Nav.SelectedItem = Nav.MenuItems[0];
+        Nav.SelectedItem = Nav.Items[0];
         InitTray();
-
-        // El elemento integrado toma el texto del idioma de recursos (inglés, no hay .resw): se fija en español.
-        Nav.Loaded += (_, _) => { if (Nav.SettingsItem is NavigationViewItem s) { s.Content = "Ajustes"; AutomationProperties.SetName(s, "Ajustes"); } };
     }
 
     // Cerrar la ventana la oculta a la bandeja; solo "Salir" del menú la cierra de verdad.
@@ -49,17 +46,22 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Navega a una sección por su Tag (lo usa la tarjeta de Rutas de Inicio).</summary>
     public void GoTo(string tag) =>
-        Nav.SelectedItem = Nav.MenuItems.OfType<NavigationViewItem>().First(i => (string)i.Tag == tag);
+        Nav.SelectedItem = Nav.Items.First(i => (string)i.Tag == tag);
 
-    // SelectionChanged (no ItemInvoked): es la forma fiable de navegar con NavigationView.
-    private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    // Acerca de y Ajustes viven en el lado derecho de la barra: no son pestañas, así que se quita la selección.
+    private void Extra_Click(object sender, RoutedEventArgs e)
     {
-        var page = args.IsSettingsSelected ? typeof(SettingsPage) : (args.SelectedItem as NavigationViewItem)?.Tag switch
+        Nav.SelectedItem = null;
+        ContentFrame.Navigate((string)((Button)sender).Tag == "about" ? typeof(AboutPage) : typeof(SettingsPage));
+    }
+
+    private void Nav_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        var page = (sender.SelectedItem?.Tag as string) switch
         {
             "home" => typeof(HomePage),
             "routes" => typeof(RoutesPage),
             "logs" => typeof(LogsPage),
-            "about" => typeof(AboutPage),
             _ => null,
         };
         if (page is not null) ContentFrame.Navigate(page);

@@ -14,32 +14,42 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!-- Una sola fila: icono y título, pestañas en el centro y Acerca de / Ajustes a la derecha (como el Bloc de notas). -->
         <TitleBar x:Name="AppTitleBar" Title="uSipipo VPN">
             <TitleBar.IconSource>
                 <ImageIconSource ImageSource="Assets/AppIcon.ico" />
             </TitleBar.IconSource>
+            <SelectorBar x:Name="Nav" HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="Nav_SelectionChanged">
+                <SelectorBarItem Text="Inicio" Tag="home" AutomationProperties.AutomationId="NavHome">
+                    <SelectorBarItem.Icon>
+                        <FontIcon Glyph="&#xE80F;" />
+                    </SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Rutas" Tag="routes" AutomationProperties.AutomationId="NavRoutes">
+                    <SelectorBarItem.Icon>
+                        <FontIcon Glyph="&#xE826;" />
+                    </SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Registros" Tag="logs" AutomationProperties.AutomationId="NavLogs">
+                    <SelectorBarItem.Icon>
+                        <FontIcon Glyph="&#xE8A5;" />
+                    </SelectorBarItem.Icon>
+                </SelectorBarItem>
+            </SelectorBar>
+            <TitleBar.RightHeader>
+                <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SubtleButtonStyle}" Tag="about" Click="Extra_Click"
+                            AutomationProperties.AutomationId="NavAbout" AutomationProperties.Name="Acerca de" ToolTipService.ToolTip="Acerca de">
+                        <FontIcon Glyph="&#xE897;" FontSize="16" />
+                    </Button>
+                    <Button Style="{StaticResource SubtleButtonStyle}" Tag="settings" Click="Extra_Click"
+                            AutomationProperties.AutomationId="NavSettings" AutomationProperties.Name="Ajustes" ToolTipService.ToolTip="Ajustes">
+                        <FontIcon Glyph="&#xE713;" FontSize="16" />
+                    </Button>
+                </StackPanel>
+            </TitleBar.RightHeader>
         </TitleBar>
 
-        <NavigationView
-            x:Name="Nav"
-            Grid.Row="1"
-            IsBackButtonVisible="Collapsed"
-            PaneDisplayMode="Top"
-            IsSettingsVisible="True"
-            SelectionChanged="Nav_SelectionChanged">
-            <NavigationView.MenuItems>
-                <NavigationViewItem Content="Inicio" Icon="Home" Tag="home" AutomationProperties.AutomationId="NavHome" />
-                <NavigationViewItem Content="Rutas" Tag="routes" AutomationProperties.AutomationId="NavRoutes">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE826;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="Registros" Icon="Document" Tag="logs" AutomationProperties.AutomationId="NavLogs" />
-            </NavigationView.MenuItems>
-            <NavigationView.FooterMenuItems>
-                <NavigationViewItem Content="Acerca de" Icon="Help" Tag="about" AutomationProperties.AutomationId="NavAbout" />
-            </NavigationView.FooterMenuItems>
-            <Frame x:Name="ContentFrame" />
-        </NavigationView>
+        <Frame x:Name="ContentFrame" Grid.Row="1" />
     </Grid>
 </Window>

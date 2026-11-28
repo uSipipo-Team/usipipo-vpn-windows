@@ -140,6 +140,9 @@
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
+                        <TextBlock Text="{x:Bind ViewModel.SpeedSummary, Mode=OneWay}" AutomationProperties.AutomationId="HomeSpeedSummary"
+                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                         <Grid Width="300" Height="64" HorizontalAlignment="Left"
                               Visibility="{x:Bind Look.ShowChart, Mode=OneWay}"
                               AutomationProperties.AutomationId="HomeTrafficChart"

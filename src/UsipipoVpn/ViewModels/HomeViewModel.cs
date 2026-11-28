@@ -29,6 +29,22 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     private TrafficSample? last;
     private DateTimeOffset? connectedSince;
 
+    // Velocidad media de la sesión (desde la primera muestra) y pico; "Media" = RateBetween(primera, actual).
+    private TrafficSample? first;
+    private long peakDown, peakUp;
+    private DateTimeOffset lastSnapshot;
+    private static readonly TimeSpan SnapshotEvery = TimeSpan.FromMinutes(1);
+
+    /// <summary>"Media ↓ … ↑ … · Pico ↓ … ↑ …" (vacío sin túnel).</summary>
+    [ObservableProperty]
+    public partial string SpeedSummary { get; set; } = "";
+
+    /// <summary>Resumen de rutas y bloqueo para la página de Registros.</summary>
+    public string RoutesSummary =>
+        $"{(routes.IsFullTunnel ? "Todo el tráfico" : $"Personalizadas ({routes.Entries.Count})")} · {(BlockAds ? "Bloqueo activo" : "Sin bloqueo")}";
+
+    partial void OnBlockAdsChanged(bool value) => OnPropertyChanged(nameof(RoutesSummary));
+
     // Tarjetas de Inicio: duración de la sesión, totales y velocidad actual ("—" si no hay túnel).
     private const string None = "—";
 
@@ -78,7 +94,11 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         else log.Info($"Servidor ubicado en {geo.Country}");
     }
 
-    private void ResetStats() => (Elapsed, Total, TotalDown, TotalUp, RateDown, RateUp) = (None, None, None, None, "", "");
+    private void ResetStats()
+    {
+        (Elapsed, Total, TotalDown, TotalUp, RateDown, RateUp) = (None, None, None, None, "", "");
+        (first, peakDown, peakUp, SpeedSummary) = (null, 0, 0, "");
+    }
 
     // Gráfica de los últimos 60 s (bajada y subida con la misma escala). Tamaño fijo = el del lienzo de HomePage.
     public const double ChartWidth = 300, ChartHeight = 64;
@@ -148,6 +168,21 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         RateDown = $"{TrafficSample.FormatBytes(rate.RxPerSecond)}/s";
         RateUp = $"{TrafficSample.FormatBytes(rate.TxPerSecond)}/s";
 
+        if (first is null) lastSnapshot = now.At;
+        first ??= now;
+        var avg = TrafficSample.RateBetween(first.Value, now);
+        peakDown = Math.Max(peakDown, rate.RxPerSecond);
+        peakUp = Math.Max(peakUp, rate.TxPerSecond);
+        string F(long b) => TrafficSample.FormatBytes(b);
+        SpeedSummary = $"Media ↓ {F(avg.RxPerSecond)}/s ↑ {F(avg.TxPerSecond)}/s · Pico ↓ {F(peakDown)}/s ↑ {F(peakUp)}/s";
+
+        // Una línea por minuto en Registros: sin ella, la página solo mostraría eventos de conectar y desconectar.
+        if (now.At - lastSnapshot >= SnapshotEvery)
+        {
+            lastSnapshot = now.At;
+            log.Info($"Tráfico a los {Elapsed}: ↓ {TotalDown} ↑ {TotalUp} · {SpeedSummary}");
+        }
+
         Traffic = $"↓ {TrafficSample.FormatBytes(now.RxBytes)} ({TrafficSample.FormatBytes(rate.RxPerSecond)}/s)   " +
                   $"↑ {TrafficSample.FormatBytes(now.TxBytes)} ({TrafficSample.FormatBytes(rate.TxPerSecond)}/s)";
     }
@@ -216,7 +251,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
                 await tunnel.ConnectAsync(await PrepareConfAsync(ConfPath));
                 IsConnected = true;
                 Status = "Conectado";
-                log.Info("Conectado");
+                log.Info($"Conectado a {Server}{(BlockAds ? $" · DNS de bloqueo {AdBlockDns()}" : "")}");
                 _ = LocateServerAsync();
             }
         }

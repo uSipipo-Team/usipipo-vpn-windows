@@ -16,6 +16,10 @@ public sealed partial class RoutesPage : Page
         InitializeComponent();
     }
 
+    public static string Heading(int count) => count == 0 ? "Destinos" : $"Destinos ({count})";
+
+    public static Visibility EmptyVisible(int count) => count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
     private void Entry_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Enter) ViewModel.AddCommand.Execute(null);
