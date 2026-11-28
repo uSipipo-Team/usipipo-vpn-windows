@@ -48,7 +48,7 @@
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
       </uap:VisualElements>
       <Extensions>
-        <uap5:Extension Category="windows.startupTask" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+        <uap5:Extension Category="windows.startupTask" Executable="UsipipoVpn.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:StartupTask TaskId="UsipipoVpnStartup" Enabled="false" DisplayName="uSipipo VPN" />
         </uap5:Extension>
       </Extensions>
