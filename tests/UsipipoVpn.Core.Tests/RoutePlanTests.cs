@@ -70,14 +70,31 @@ public class RoutePlanTests
     }
 
     [Fact]
-    public void Unresolvable_host_throws_naming_only_the_host()
+    public void Unresolvable_entry_is_skipped_and_reported_without_failing()
     {
-        var ex = Assert.Throws<FormatException>(() =>
-            RoutePlan.AllowedIps(RouteMode.AllExcept, ["no-existe.test"], null, Resolve));
+        List<string> skipped = [];
+        var r = RoutePlan.AllowedIps(RouteMode.AllExcept, ["no-existe.test", "10.0.0.0/8"], null, Resolve, skipped.Add);
 
-        Assert.Contains("no-existe.test", ex.Message);
+        Assert.Equal(["no-existe.test"], skipped);
+        Assert.False(Covers(r, "10.1.2.3"));
+        Assert.True(Covers(r, "8.8.8.8"));
     }
 
+    [Fact]
+    public void Only_with_every_entry_unresolvable_throws()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            RoutePlan.AllowedIps(RouteMode.Only, ["no-existe.test"], null, Resolve));
+    }
+
+    [Fact]
+    public void Unresolvable_server_endpoint_still_throws()
+    {
+        var ex = Assert.Throws<FormatException>(() =>
+            RoutePlan.AllowedIps(RouteMode.AllExcept, [], "caido.test:51820", Resolve));
+
+        Assert.Contains("caido.test", ex.Message);
+    }
     [Fact]
     public void Only_without_destinations_throws()
     {

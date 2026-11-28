@@ -19,19 +19,25 @@ public static class RoutePlan
         RouteMode mode,
         IEnumerable<string> entries,
         string? endpoint,
-        Func<string, IEnumerable<string>> resolve)
+        Func<string, IEnumerable<string>> resolve,
+        Action<string>? skipped = null)
     {
-        var chosen = entries
-            .Select(e => e.Trim())
-            .Where(e => e.Length > 0)
-            .SelectMany(e => ToCidrs(e, resolve))
+        // Un destino que no resuelve (dominio caído, sin red) se omite y se avisa: no impide conectar. El servidor VPN sí es imprescindible.
+        var wanted = entries.Select(e => e.Trim()).Where(e => e.Length > 0).ToList();
+        var chosen = wanted
+            .SelectMany(e =>
+            {
+                try { return ToCidrs(e, resolve); }
+                catch (FormatException) { skipped?.Invoke(e); return []; }
+            })
             .ToList();
         var server = endpoint is null ? [] : ToCidrs(HostOf(endpoint), resolve).ToList();
 
         if (mode == RouteMode.AllExcept)
             return SplitTunnel.ToAllowedIps(SplitTunnel.AllExcept(chosen.Concat(server)));
 
-        if (chosen.Count == 0) throw new InvalidOperationException("Añade al menos un destino.");
+        if (chosen.Count == 0)
+            throw new InvalidOperationException(wanted.Count == 0 ? "Añade al menos un destino." : "Ningún destino de la lista se pudo resolver.");
         return SplitTunnel.ToAllowedIps(SplitTunnel.Without(SplitTunnel.Only(chosen), server));
     }
 

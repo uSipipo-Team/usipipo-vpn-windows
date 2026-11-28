@@ -369,7 +369,11 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     {
         var cfg = WgConfig.Parse(await File.ReadAllTextAsync(confPath));
         if (!routes.IsFullTunnel)
-            cfg = cfg.WithAllowedIps(await routes.BuildAllowedIpsAsync(cfg.Peers.FirstOrDefault()?.Endpoint));
+        {
+            var skipped = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            cfg = cfg.WithAllowedIps(await routes.BuildAllowedIpsAsync(cfg.Peers.FirstOrDefault()?.Endpoint, skipped.Enqueue));
+            foreach (var name in skipped) log.Warn($"Ruta omitida (no se pudo resolver): {name}");
+        }
 
         if (BlockAds) cfg = cfg.WithDns(Core.AdBlock.ProxyDns);
 

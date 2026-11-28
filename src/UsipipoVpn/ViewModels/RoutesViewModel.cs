@@ -61,11 +61,11 @@ public partial class RoutesViewModel : ObservableObject
     }
 
     /// <summary>Calcula el AllowedIPs; resuelve los dominios fuera del hilo de la interfaz.</summary>
-    public Task<string> BuildAllowedIpsAsync(string? endpoint)
+    public Task<string> BuildAllowedIpsAsync(string? endpoint, Action<string>? skipped = null)
     {
         var mode = Mode;
         var snapshot = Entries.ToList();
-        return Task.Run(() => RoutePlan.AllowedIps(mode, snapshot, endpoint, Resolve));
+        return Task.Run(() => RoutePlan.AllowedIps(mode, snapshot, endpoint, Resolve, skipped));
     }
 
     private static bool IsValid(string entry)
