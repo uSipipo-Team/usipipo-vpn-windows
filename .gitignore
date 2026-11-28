@@ -1,4 +1,4 @@
-# .NET / WinUI
+﻿# .NET / WinUI
 bin/
 obj/
 .vs/
@@ -56,7 +56,7 @@ Thumbs.db
 cap/ej*
 
 # Capturas de sesiones (pueden mostrar el endpoint del servidor)
-cap/s1[2-9]*.png
+cap/s[1-9][0-9]*.png
 cap/s10/
 dist/
 
