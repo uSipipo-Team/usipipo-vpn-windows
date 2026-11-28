@@ -31,16 +31,29 @@ public sealed partial class AppearanceSettings : ObservableObject
     [ObservableProperty]
     public partial bool ShowRoutes { get; set; } = true;
 
-    [ObservableProperty]
-    public partial string AdBlockList { get; set; } = Core.AdBlock.Lists[0].Id;
+    private readonly List<string> sources = [.. Core.AdBlock.NormalizeIds(null)];
 
+    /// <summary>Ids de las listas de bloqueo activas (se pueden activar varias a la vez).</summary>
+    public IReadOnlyList<string> AdBlockSources => sources;
+
+    public bool IsSourceOn(string id) => sources.Contains(id);
+
+    public void SetSource(string id, bool on)
+    {
+        if (on == sources.Contains(id)) return;
+        if (on) sources.Add(id); else sources.Remove(id);
+        OnPropertyChanged(nameof(AdBlockSources));
+    }
+
+    /// <summary>Reglas propias del bloqueador (una por linea; "@@" delante = excepcion).</summary>
     [ObservableProperty]
-    public partial string? CustomDns { get; set; }
+    public partial string? AdBlockRules { get; set; }
+
+    /// <summary>Conectar solo al abrir la app (y al iniciar sesion si "Iniciar con Windows" esta activo).</summary>
+    [ObservableProperty]
+    public partial bool AutoConnect { get; set; }
 
     partial void OnPaletteIdChanged(string value) => PaletteSetting.Apply(value);
-
-    /// <summary>DNS que se escribe en el .conf temporal cuando el bloqueo de anuncios está activo.</summary>
-    public string AdBlockDns => Core.AdBlock.DnsFor(AdBlockList, CustomDns);
 
     /// <summary>Máscara de <see cref="HomeCards"/> con las tarjetas visibles (lo que se guarda en el estado).</summary>
     public int Cards =>
@@ -58,7 +71,10 @@ public sealed partial class AppearanceSettings : ObservableObject
         ShowServer = cards.HasFlag(HomeCards.Server);
         ShowAdBlock = cards.HasFlag(HomeCards.AdBlock);
         ShowRoutes = cards.HasFlag(HomeCards.Routes);
-        AdBlockList = s.AdBlockList;
-        CustomDns = s.CustomDns;
+        sources.Clear();
+        sources.AddRange(s.AdBlockSources ?? Core.AdBlock.NormalizeIds(null));
+        OnPropertyChanged(nameof(AdBlockSources));
+        AdBlockRules = s.AdBlockRules;
+        AutoConnect = s.AutoConnect;
     }
 }

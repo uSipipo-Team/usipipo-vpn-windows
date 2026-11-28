@@ -28,6 +28,16 @@ public static class AdBlock
             "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext"),
         new("antimalware", "Anti-Malware (DandelionSprout)", "Solo malware y phishing; no bloquea anuncios.",
             "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt"),
+        new("easylist", "EasyList", "La lista de anuncios más usada. Solo se aplican sus reglas de dominio (unas 45 000).",
+            "https://easylist.to/easylist/easylist.txt"),
+        new("easyprivacy", "EasyPrivacy", "Rastreadores y analítica. Solo reglas de dominio.",
+            "https://easylist.to/easylist/easyprivacy.txt"),
+        new("ublock-filters", "uBlock filters (uAssets)", "Anuncios y molestias de uBlock Origin. Solo reglas de dominio.",
+            "https://ublockorigin.github.io/uAssets/filters/filters.txt"),
+        new("ublock-badware", "uBlock badware (uAssets)", "Malware, phishing y estafas de uBlock Origin.",
+            "https://ublockorigin.github.io/uAssets/filters/badware.txt"),
+        new("urlhaus", "URLhaus (malware activo)", "Dominios que distribuyen malware ahora mismo (abuse.ch).",
+            "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains.txt"),
     ];
 
     /// <summary>Ids válidos y sin repetir; nulo (nunca elegido) = AdGuard. Una selección vacía explícita se respeta: no se confía en lo guardado sin comprobarlo.</summary>

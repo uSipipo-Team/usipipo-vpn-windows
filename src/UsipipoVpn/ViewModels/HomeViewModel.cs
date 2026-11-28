@@ -111,8 +111,40 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     [ObservableProperty]
     public partial bool BlockAds { get; set; }
 
-    /// <summary>DNS que se escribe al conectar con el bloqueo activo; App lo enlaza a la lista elegida en Ajustes.</summary>
-    public Func<string> AdBlockDns { get; set; } = () => Core.AdBlock.Dns;
+    /// <summary>Construye el filtro con las listas elegidas en Ajustes (<c>refresh</c> false = solo caché); App lo enlaza.</summary>
+    public Func<bool, Task<DomainFilter>> BuildFilter { get; set; } = _ => Task.FromResult(new DomainFilter([], []));
+
+    private DnsProxy? proxy;
+
+    /// <summary>"N bloqueadas de M consultas" mientras el filtro DNS está activo.</summary>
+    [ObservableProperty]
+    public partial string BlockStats { get; set; } = "";
+
+    // Arranca el filtro DNS local. Nulo = no se pudo (el motivo queda en Registros y en Status por quien llama).
+    private async Task<bool> StartProxyAsync(bool refresh)
+    {
+        proxy?.Dispose();
+        proxy = null;
+        var filter = await BuildFilter(refresh);
+        if (filter.Count == 0)
+        {
+            log.Error("El bloqueo de anuncios no tiene ninguna lista disponible");
+            return false;
+        }
+        proxy = DnsProxy.TryStart(filter, log);
+        if (proxy is null) return false;
+        log.Info($"Filtro DNS activo con {filter.Count:N0} dominios bloqueados");
+        return true;
+    }
+
+    private void StopProxy()
+    {
+        if (proxy is null) return;
+        log.Info($"Filtro DNS detenido: {proxy.Blocked:N0} bloqueadas de {proxy.Total:N0} consultas");
+        proxy.Dispose();
+        proxy = null;
+        BlockStats = "";
+    }
 
     partial void OnGeoChanged(GeoPoint? value) => OnPropertyChanged(nameof(Location));
 
@@ -193,6 +225,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         var rate = last is { } p ? TrafficSample.RateBetween(p, now) : default;
         last = now;
         UpdateChart(rate);
+        if (proxy is not null) BlockStats = $"{proxy.Blocked:N0} bloqueadas de {proxy.Total:N0} consultas";
         connectedSince ??= now.At; // shortcut: la duración cuenta desde el primer sondeo con el adaptador activo (si se reabre la app con el túnel ya activo, desde la reapertura)
         Elapsed = TrafficSample.FormatDuration(now.At - connectedSince.Value);
         Total = TrafficSample.FormatBytes(now.RxBytes + now.TxBytes);
@@ -235,7 +268,15 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         IsConnected = true;
         Status = "Conectado";
         log.Info($"Túnel «{name}» ya activo al abrir la aplicación");
+        // El filtro DNS murió con la sesión anterior pero el túnel sigue apuntando a él: sin reiniciarlo no habría resolución de nombres. Solo caché: sin DNS aún no hay red.
+        if (BlockAds) _ = RestoreProxyAsync();
         _ = LocateServerAsync();
+    }
+
+    private async Task RestoreProxyAsync()
+    {
+        if (!await StartProxyAsync(refresh: false))
+            log.Warn("El filtro DNS no pudo reiniciarse: el túnel no resolverá nombres hasta que lo desconectes y vuelvas a conectar");
     }
 
     public string ConfName => ConfPath is null ? "Sin configuración" : Path.GetFileName(ConfPath);
@@ -274,6 +315,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
                 log.Info($"Desconectando «{name}»");
                 await tunnel.DisconnectAsync(name);
                 DeleteTempConf();
+                StopProxy();
                 IsConnected = false;
                 Geo = null;
                 Status = "Desconectado";
@@ -282,25 +324,35 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
             else
             {
                 await EnsureEngineAsync();
+                if (BlockAds)
+                {
+                    Status = "Preparando el bloqueo de anuncios…";
+                    // Sin filtro no se conecta: el túnel llevaría como DNS un resolvedor que no existe y se quedaría sin resolución de nombres.
+                    if (!await StartProxyAsync(refresh: true))
+                    {
+                        Status = "No se pudo iniciar el bloqueo de anuncios (revisa Registros). Desactívalo o elige una lista en Ajustes.";
+                        return;
+                    }
+                }
                 Status = "Conectando…";
                 log.Info($"Conectando «{name}» ({(routes.IsFullTunnel ? "todo el tráfico" : "con rutas personalizadas")}{(BlockAds ? ", bloqueo de anuncios" : "")})");
                 await tunnel.ConnectAsync(await PrepareConfAsync(ConfPath));
                 IsConnected = true;
                 Status = "Conectado";
-                log.Info($"Conectado a {Server}{(BlockAds ? $" · DNS de bloqueo {AdBlockDns()}" : "")}");
+                log.Info($"Conectado a {Server}{(BlockAds ? " · DNS con filtro local" : "")}");
                 _ = LocateServerAsync();
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or FormatException)
         {
             // El mensaje del Core nunca incluye salida de procesos ni claves.
-            if (!IsConnected) DeleteTempConf();
+            if (!IsConnected) { DeleteTempConf(); StopProxy(); }
             Status = ex.Message;
             log.Error(ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            if (!IsConnected) DeleteTempConf();
+            if (!IsConnected) { DeleteTempConf(); StopProxy(); }
             Status = "No se pudo leer o escribir la configuración.";
             log.Error(Status);
         }
@@ -319,7 +371,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         if (!routes.IsFullTunnel)
             cfg = cfg.WithAllowedIps(await routes.BuildAllowedIpsAsync(cfg.Peers.FirstOrDefault()?.Endpoint));
 
-        if (BlockAds) cfg = cfg.WithDns(AdBlockDns());
+        if (BlockAds) cfg = cfg.WithDns(Core.AdBlock.ProxyDns);
 
         tempConf = Path.Combine(Services.SecureRunDir.Ensure(), TunnelName + ".conf");
         await File.WriteAllTextAsync(tempConf, cfg.Serialize());

@@ -84,17 +84,34 @@
 
                     <Border Style="{StaticResource CardBorderStyle}">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Lista del bloqueador" Style="{StaticResource SubtitleTextBlockStyle}" />
-                            <TextBlock Text="Se aplica al conectar con el bloqueo activado." Style="{StaticResource CaptionTextBlockStyle}"
+                            <TextBlock Text="Bloqueo de anuncios" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock Text="Activa las listas que quieras: se combinan. Se descargan de internet y se renuevan cada 3 días. Se aplica al conectar con el bloqueo activado en Inicio."
+                                       Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <StackPanel x:Name="SourceList" Spacing="2" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="UpdateButton" Content="Actualizar listas ahora" Click="Update_Click"
+                                        AutomationProperties.AutomationId="SettingsAdBlockUpdate" />
+                                <ProgressRing x:Name="UpdateRing" Width="16" Height="16" IsActive="False" />
+                            </StackPanel>
+                            <TextBlock x:Name="UpdateInfo" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <RadioButtons x:Name="ListChoice" AutomationProperties.AutomationId="SettingsAdBlockList"
-                                          AutomationProperties.Name="Lista del bloqueador" SelectionChanged="List_SelectionChanged" />
-                            <TextBlock x:Name="ListInfo" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                            <TextBox x:Name="RulesBox" Header="Reglas propias" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" MaxHeight="160"
+                                     PlaceholderText="ads.ejemplo.com&#10;@@permitido.ejemplo.com" TextChanged="Rules_TextChanged"
+                                     AutomationProperties.AutomationId="SettingsAdBlockRules" />
+                            <TextBlock Text="Una por línea; «@@» delante = excepción. Solo reglas de dominio: un filtro DNS no puede ocultar elementos de una página ni bloquear por ruta."
+                                       Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="Sistema" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,8" />
+                            <ToggleSwitch x:Name="StartupSwitch" OnContent="Iniciar con Windows" OffContent="Iniciar con Windows" IsEnabled="False"
+                                          Toggled="Startup_Toggled" AutomationProperties.AutomationId="SettingsStartWithWindows" />
+                            <TextBlock x:Name="StartupInfo" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Visibility="Collapsed"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBox x:Name="CustomDnsBox" Header="DNS propio (una o dos IP)" PlaceholderText="94.140.14.14, 94.140.15.15" Visibility="Collapsed"
-                                     AutomationProperties.AutomationId="SettingsCustomDns" TextChanged="CustomDns_TextChanged" />
-                            <TextBlock x:Name="CustomDnsError" Text="Escribe una o dos IP válidas separadas por coma." Visibility="Collapsed"
-                                       Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                            <ToggleSwitch OnContent="Conectar al iniciar" OffContent="Conectar al iniciar" IsOn="{x:Bind Look.AutoConnect, Mode=TwoWay}"
+                                          AutomationProperties.AutomationId="SettingsAutoConnect" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

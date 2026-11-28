@@ -38,8 +38,23 @@ public class BlocklistParserTests
             ||path.example.com/banner
             /regex/
             """);
-        Assert.Equal(["ads.example.com"], r.Blocked);
+        Assert.Equal(["ads.example.com", "opts.example.com"], r.Blocked.Order());
         Assert.Equal(["ok.example.com"], r.Allowed);
+    }
+
+    [Fact]
+    public void Only_options_that_cover_the_whole_domain_are_accepted()
+    {
+        var r = Blocklist.Parse("""
+            ||a.example.com^$third-party
+            ||b.example.com^$document
+            ||c.example.com^$all,important
+            ||d.example.com^$popup
+            ||e.example.com^$script,third-party
+            ||f.example.com^$image
+            ||g.example.com^$domain=site.test
+            """);
+        Assert.Equal(["a.example.com", "b.example.com", "c.example.com"], r.Blocked.Order());
     }
 
     [Theory]

@@ -60,10 +60,10 @@ public partial class App : Application
         if (saved.ConfPath is { } conf && conf.EndsWith(".conf", StringComparison.OrdinalIgnoreCase) && File.Exists(conf)) Home.ConfPath = conf;
         Home.BlockAds = saved.AdBlock;
         Look.Load(saved);
-        Home.AdBlockDns = () => Look.AdBlockDns;
+        Home.BuildFilter = refresh => Services.BlocklistStore.BuildAsync(Look.AdBlockSources, Look.AdBlockRules, Log, refresh);
 
         void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath, Home.BlockAds,
-            Look.PaletteId, Look.ChartStyle, Look.Cards, Look.AdBlockList, Look.CustomDns, [.. Home.Profiles.Select(p => p.Path)]));
+            Look.PaletteId, Look.ChartStyle, Look.Cards, [.. Home.Profiles.Select(p => p.Path)], [.. Look.AdBlockSources], Look.AdBlockRules, Look.AutoConnect));
         Routes.Entries.CollectionChanged += (_, _) => Save();
         Home.Profiles.CollectionChanged += (_, _) => Save();
         Routes.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Routes.ModeIndex)) Save(); };
@@ -102,6 +102,15 @@ public partial class App : Application
         Window = new MainWindow();
         DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         Services.ThemeSetting.Apply(Services.ThemeSetting.Load());
-        Window.Activate();
+        // Lanzada por la tarea de inicio de Windows: se queda en la bandeja, sin abrir la ventana.
+        var atLogin = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs().Kind == Microsoft.Windows.AppLifecycle.ExtendedActivationKind.StartupTask;
+        if (!atLogin) Window.Activate();
+
+        // Conectar solo (si el túnel no estaba ya activo). Pide el permiso de administrador igual que al pulsar Conectar.
+        if (Look.AutoConnect && Home.ConfPath is not null && !Home.IsConnected)
+        {
+            Log.Info("Conexión automática al iniciar");
+            _ = Home.ToggleCommand.ExecuteAsync(null);
+        }
     }
 }

@@ -27,7 +27,7 @@ public static class Blocklist
             if (line.StartsWith("||", StringComparison.Ordinal))
             {
                 var end = line.IndexOf('^');
-                if (end > 2 && end == line.Length - 1) domain = line[2..end];
+                if (end > 2 && (end == line.Length - 1 || (line[end + 1] == '$' && CoversWholeDomain(line[(end + 2)..])))) domain = line[2..end];
             }
             else
             {
@@ -40,6 +40,11 @@ public static class Blocklist
         }
         return new BlockRules(blocked, allowed);
     }
+
+    // Un filtro DNS bloquea el dominio entero, así que solo valen las opciones que ya lo hacen (o que no lo restringen más);
+    // $popup, $script, $image, $domain=… afectan a un tipo de recurso o a un sitio concreto y bloquear todo rompería webs.
+    private static bool CoversWholeDomain(string options) =>
+        options.Split(',').All(o => o.Trim() is "third-party" or "3p" or "document" or "doc" or "all" or "important");
 
     private static string? Normalize(string? name)
     {
