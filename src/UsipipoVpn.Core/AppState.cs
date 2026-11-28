@@ -44,7 +44,7 @@ public sealed record AppState(
         var conf = string.IsNullOrWhiteSpace(raw.ConfPath) ? null : raw.ConfPath;
         var profiles = (raw.Profiles ?? []).Append(conf ?? "")
             .Select(p => p?.Trim() ?? "")
-            .Where(p => p.EndsWith(".conf", StringComparison.OrdinalIgnoreCase))
+            .Where(ProfilePath.IsProfile)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 

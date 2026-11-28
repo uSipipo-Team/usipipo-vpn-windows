@@ -19,7 +19,7 @@ public sealed partial class HomePage : Page
     /// <summary>El estilo "área" (1) rellena bajo la línea; con "línea" (0) el relleno se oculta.</summary>
     public static Visibility AreaVisible(int chartStyle) => chartStyle == 1 ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>Cada pÃ¡gina crea su propia PointCollection: una instancia compartida entre la pÃ¡gina nueva y la anterior lanza ArgumentException (cierre 0xC000027B al volver a Inicio).</summary>
+    /// <summary>Cada página crea su propia PointCollection: una instancia compartida entre la página nueva y la anterior lanza ArgumentException (cierre 0xC000027B al volver a Inicio).</summary>
     public static PointCollection Pts((double X, double Y)[] points)
     {
         var collection = new PointCollection();

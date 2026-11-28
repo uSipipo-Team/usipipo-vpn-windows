@@ -56,8 +56,23 @@ public partial class App : Application
         // Se restaura la sesión anterior ANTES de suscribir el guardado, para no reescribir el archivo al cargar.
         var saved = Services.StateStore.Load();
         Routes.Restore(saved.ModeIndex, saved.Entries);
-        foreach (var p in saved.Profiles ?? []) if (File.Exists(p)) Home.Profiles.Add(new ViewModels.ProfileItem(p));
-        if (saved.ConfPath is { } conf && conf.EndsWith(".conf", StringComparison.OrdinalIgnoreCase) && File.Exists(conf)) Home.ConfPath = conf;
+        // Perfiles cifrados con DPAPI. Los .conf en claro guardados por versiones anteriores se importan (cifran) al arrancar; el original no se toca.
+        var vault = Services.ProfileVault.Create();
+        if (vault is not null) { Home.ImportConf = vault.Import; Home.ReadConf = vault.Read; }
+        var migrated = false;
+        string Migrate(string path)
+        {
+            if (vault is null || Core.ProfilePath.IsProtected(path)) return path;
+            try { var v = vault.Import(path); migrated = true; Log.Info("Perfil cifrado: " + Core.ProfilePath.Name(v)); return v; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or FormatException or ArgumentException) { return path; }
+        }
+        foreach (var p in saved.Profiles ?? [])
+        {
+            if (!File.Exists(p)) continue;
+            var m = Migrate(p);
+            if (!Home.Profiles.Any(i => string.Equals(i.Path, m, StringComparison.OrdinalIgnoreCase))) Home.Profiles.Add(new ViewModels.ProfileItem(m));
+        }
+        if (saved.ConfPath is { } conf && Core.ProfilePath.IsProfile(conf) && File.Exists(conf)) Home.ConfPath = Migrate(conf);
         Home.BlockAds = saved.AdBlock;
         Look.Load(saved);
         Home.BuildFilter = refresh => Services.BlocklistStore.BuildAsync(Look.AdBlockSources, Look.AdBlockRules, Log, refresh);
@@ -69,6 +84,7 @@ public partial class App : Application
         Routes.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Routes.ModeIndex)) Save(); };
         Home.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Home.ConfPath) or nameof(Home.BlockAds)) Save(); };
         Look.PropertyChanged += (_, _) => Save();
+        if (migrated) Save();
 
         Services.SecureRunDir.CleanOrphans();
         Home.SyncWithAdapter();

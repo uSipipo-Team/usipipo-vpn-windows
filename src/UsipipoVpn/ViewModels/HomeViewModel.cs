@@ -28,6 +28,12 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     /// <summary>Perfiles .conf conocidos (rutas; el archivo no se copia ni se borra al quitarlo de la lista).</summary>
     public ObservableCollection<ProfileItem> Profiles { get; } = [];
 
+    /// <summary>Cifra un .conf importado y devuelve la ruta del perfil guardado. La app lo asigna (DPAPI); por defecto no hace nada.</summary>
+    public Func<string, string> ImportConf { get; set; } = p => p;
+
+    /// <summary>Lee el texto de un perfil (descifra si hace falta). La app lo asigna.</summary>
+    public Func<string, string> ReadConf { get; set; } = File.ReadAllText;
+
     /// <summary>Cambiar o quitar perfil solo con el túnel parado: el .conf temporal en uso es el del perfil activo.</summary>
     public bool CanSwitch => !IsConnected && !IsBusy;
 
@@ -40,7 +46,17 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     /// <summary>Añade un .conf a la lista. Con el túnel parado además lo activa; conectado solo se guarda (no toca el túnel en uso).</summary>
     public void AddProfile(string path)
     {
-        if (!path.EndsWith(".conf", StringComparison.OrdinalIgnoreCase)) return;
+        if (!ProfilePath.IsProfile(path)) return;
+        if (!ProfilePath.IsProtected(path))
+        {
+            try { path = ImportConf(path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or FormatException or ArgumentException)
+            {
+                Status = "No se pudo importar la configuración";
+                log.Error("No se pudo importar la configuración: " + ex.GetType().Name);
+                return;
+            }
+        }
         if (CanSwitch) ConfPath = path;
         else if (!Profiles.Any(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase)))
             Profiles.Add(new ProfileItem(path));
@@ -209,7 +225,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     }
 
     /// <summary>Nombre del túnel = nombre del .conf saneado (el motor crea el adaptador con ese nombre).</summary>
-    private string TunnelName => TunnelCommands.SafeName(Path.GetFileNameWithoutExtension(ConfPath));
+    private string TunnelName => TunnelCommands.SafeName(ProfilePath.Name(ConfPath ?? ""));
 
     /// <summary>Lee los contadores del adaptador del túnel. No requiere admin ni toca claves.</summary>
     public void Tick()
@@ -279,7 +295,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
             log.Warn("El filtro DNS no pudo reiniciarse: el túnel no resolverá nombres hasta que lo desconectes y vuelvas a conectar");
     }
 
-    public string ConfName => ConfPath is null ? "Sin configuración" : Path.GetFileName(ConfPath);
+    public string ConfName => ConfPath is null ? "Sin configuración" : ProfilePath.Name(ConfPath);
 
     public string ActionLabel => IsConnected ? "Desconectar" : "Conectar";
 
@@ -293,10 +309,10 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     }
 
     // Solo el host del endpoint, sin puerto (no es secreto), para la tarjeta del servidor; si el .conf no se puede leer queda "—" y el error real sale al conectar.
-    private static string ReadServer(string? path)
+    private string ReadServer(string? path)
     {
         if (path is null) return None;
-        try { return WgConfig.Parse(File.ReadAllText(path)).Peers.FirstOrDefault()?.Endpoint is { } ep ? ServerInfo.Host(ep) ?? None : None; }
+        try { return WgConfig.Parse(ReadConf(path)).Peers.FirstOrDefault()?.Endpoint is { } ep ? ServerInfo.Host(ep) ?? None : None; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or InvalidOperationException) { return None; }
     }
 
@@ -367,7 +383,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     // shortcut: si la app se cierra conectada, el temporal queda en esa carpeta hasta la próxima desconexión.
     private async Task<string> PrepareConfAsync(string confPath)
     {
-        var cfg = WgConfig.Parse(await File.ReadAllTextAsync(confPath));
+        var cfg = WgConfig.Parse(ReadConf(confPath));
         if (!routes.IsFullTunnel)
         {
             var skipped = new System.Collections.Concurrent.ConcurrentQueue<string>();
@@ -411,8 +427,8 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     }
 }
 
-/// <summary>Perfil .conf para la lista desplegable: se muestra por nombre de archivo.</summary>
+/// <summary>Perfil (.conf o .conf.dpapi) para la lista desplegable: se muestra por nombre.</summary>
 public sealed record ProfileItem(string Path)
 {
-    public override string ToString() => System.IO.Path.GetFileNameWithoutExtension(Path);
+    public override string ToString() => ProfilePath.Name(Path);
 }
