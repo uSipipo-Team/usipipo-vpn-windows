@@ -212,10 +212,8 @@ public sealed partial class HomePage : Page
 
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.IsConnected || ViewModel.IsBusy) return;
-
         var picker = new FileOpenPicker(App.Window.AppWindow.Id) { FileTypeFilter = { ".conf" } };
         var result = await picker.PickSingleFileAsync();
-        if (result is not null) ViewModel.ConfPath = result.Path;
+        if (result is not null) ViewModel.AddProfile(result.Path);
     }
 }

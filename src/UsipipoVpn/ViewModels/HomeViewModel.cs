@@ -37,6 +37,15 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         set { if (value is not null && CanSwitch) ConfPath = value.Path; }
     }
 
+    /// <summary>Añade un .conf a la lista. Con el túnel parado además lo activa; conectado solo se guarda (no toca el túnel en uso).</summary>
+    public void AddProfile(string path)
+    {
+        if (!path.EndsWith(".conf", StringComparison.OrdinalIgnoreCase)) return;
+        if (CanSwitch) ConfPath = path;
+        else if (!Profiles.Any(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase)))
+            Profiles.Add(new ProfileItem(path));
+    }
+
     [RelayCommand]
     private void RemoveProfile()
     {

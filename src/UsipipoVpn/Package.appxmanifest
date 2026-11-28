@@ -11,7 +11,7 @@
   <Identity
     Name="95A2E2D4-06B3-434C-95A3-F366D65B2B93"
     Publisher="CN=usipipo-team"
-    Version="1.0.0.0" />
+    Version="0.1.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="95A2E2D4-06B3-434C-95A3-F366D65B2B93" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

@@ -58,3 +58,4 @@ cap/ej*
 # Capturas de sesiones (pueden mostrar el endpoint del servidor)
 cap/s1[2-9]*.png
 cap/s10/
+dist/
