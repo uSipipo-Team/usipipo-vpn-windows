@@ -46,5 +46,7 @@ public sealed class TunnelService(IProcessRunner runner)
         if (r.ExitCode != 0) throw Failed(r.ExitCode);
     }
 
-    private static InvalidOperationException Failed(int code) => new($"El motor del túnel terminó con código {code}.");
+    private static InvalidOperationException Failed(int code) =>
+
+        new($"El motor del túnel terminó con código {code}{(EngineExitCodes.Describe(code) is { } why ? $": {why}" : "")}.");
 }
