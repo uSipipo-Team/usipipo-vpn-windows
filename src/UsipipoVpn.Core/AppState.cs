@@ -17,7 +17,8 @@ public sealed record AppState(
     int ChartStyle = 0,
     int Cards = (int)HomeCards.All,
     string AdBlockList = "adguard",
-    string? CustomDns = null)
+    string? CustomDns = null,
+    IReadOnlyList<string>? Profiles = null)
 {
     public static AppState Default { get; } = new(0, [], null);
 
@@ -39,16 +40,24 @@ public sealed record AppState(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var conf = string.IsNullOrWhiteSpace(raw.ConfPath) ? null : raw.ConfPath;
+        var profiles = (raw.Profiles ?? []).Append(conf ?? "")
+            .Select(p => p?.Trim() ?? "")
+            .Where(p => p.EndsWith(".conf", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         return new AppState(
             raw.ModeIndex is 1 ? 1 : 0,
             entries,
-            string.IsNullOrWhiteSpace(raw.ConfPath) ? null : raw.ConfPath,
+            conf,
             raw.AdBlock,
             Palettes.Normalize(raw.Palette),
             raw.ChartStyle is 1 ? 1 : 0,
             raw.Cards & (int)HomeCards.All,
             Core.AdBlock.NormalizeId(raw.AdBlockList),
-            Core.AdBlock.NormalizeCustom(raw.CustomDns));
+            Core.AdBlock.NormalizeCustom(raw.CustomDns),
+            profiles);
     }
 }
 
