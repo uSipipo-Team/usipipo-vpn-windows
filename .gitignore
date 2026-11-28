@@ -82,5 +82,7 @@ Thumbs.db
 desktop.ini
 
 # HANDOFF.md de la RAIZ seria un borrador; el traspaso oficial entre agentes es
-# docs/HANDOFF.md (si, se versiona).
+# Documentacion interna (HANDOFF, PLAN): solo local, no se sube.
+docs/*
+!docs/screenshots/
 /HANDOFF.md

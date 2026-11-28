@@ -136,7 +136,7 @@ La versión nunca se escribe a mano: `scripts/next-version.ps1` la deriva de las
 4. Antes de abrir la PR: `dotnet build UsipipoVpn.slnx -warnaserror` y `dotnet test` en verde.
 5. **Nunca** subas un `.conf` real, claves, `*.pfx`, capturas con la IP de tu servidor ni binarios del motor. El `.gitignore` los excluye.
 
-El trabajo en este repositorio es multiagente: el estado vivo está en [`docs/HANDOFF.md`](docs/HANDOFF.md), las decisiones en [`docs/PLAN.md`](docs/PLAN.md) y las reglas para agentes en [`AGENTS.md`](AGENTS.md).
+El trabajo en este repositorio es multiagente: el estado vivo está en `docs/HANDOFF.md` (interno, no versionado), las decisiones en `docs/PLAN.md` (interno, no versionado) y las reglas para agentes en [`AGENTS.md`](AGENTS.md).
 
 ## Licencia
 

@@ -3,12 +3,12 @@
 Trabajo **multiagente**: cualquier agente puede continuar cuando otro se quede sin créditos.
 
 ## Al empezar
-1. Lee `docs/HANDOFF.md` (estado, siguiente paso exacto) y `docs/PLAN.md` (decisiones y fases).
+1. Lee `docs/HANDOFF.md` (local, no versionado: te lo pasa quien tenga el proyecto) (estado, siguiente paso exacto) y `docs/PLAN.md` (decisiones y fases).
 2. Si tienes `claude-mem`: `mem-search` de «usipipo vpn windows» para recuperar contexto.
 3. `git config core.hooksPath .githooks` (una vez por clon) y `dotnet test` para confirmar que todo está verde.
 
 ## Al terminar (o antes de quedarte sin créditos)
-Actualiza `docs/HANDOFF.md`: qué hiciste, qué falló y por qué, siguiente paso concreto. Commit convencional.
+Actualiza `docs/HANDOFF.md` (local, no se commitea): qué hiciste, qué falló y por qué, siguiente paso concreto. Commit convencional.
 
 ## Reglas
 - **Ponytail + karpathy-guidelines**: el cambio mínimo y completo; cambios quirúrgicos; criterio de éxito verificable. Atajos con límite conocido: comentario `shortcut: <límite>, <cuándo ampliar>`.
