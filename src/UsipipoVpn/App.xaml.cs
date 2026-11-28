@@ -50,11 +50,12 @@ public partial class App : Application
         var saved = Services.StateStore.Load();
         Routes.Restore(saved.ModeIndex, saved.Entries);
         if (saved.ConfPath is { } conf && conf.EndsWith(".conf", StringComparison.OrdinalIgnoreCase) && File.Exists(conf)) Home.ConfPath = conf;
+        Home.BlockAds = saved.AdBlock;
 
-        void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath));
+        void Save() => Services.StateStore.Save(new Core.AppState(Routes.ModeIndex, [.. Routes.Entries], Home.ConfPath, Home.BlockAds));
         Routes.Entries.CollectionChanged += (_, _) => Save();
         Routes.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Routes.ModeIndex)) Save(); };
-        Home.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Home.ConfPath)) Save(); };
+        Home.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Home.ConfPath) or nameof(Home.BlockAds)) Save(); };
 
         Services.SecureRunDir.CleanOrphans();
         Home.SyncWithAdapter();

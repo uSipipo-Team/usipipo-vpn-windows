@@ -54,6 +54,27 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     [ObservableProperty]
     public partial string Server { get; set; } = None;
 
+    /// <summary>País y coordenadas del servidor (nulo mientras no hay túnel o si no se pudo ubicar); el mapa ilumina esa región.</summary>
+    [ObservableProperty]
+    public partial GeoPoint? Geo { get; set; }
+
+    /// <summary>Bloqueo de anuncios y rastreadores por DNS; se aplica al conectar.</summary>
+    [ObservableProperty]
+    public partial bool BlockAds { get; set; }
+
+    partial void OnGeoChanged(GeoPoint? value) => OnPropertyChanged(nameof(Location));
+
+    public string Location => Geo?.Country ?? "";
+
+    private async Task LocateServerAsync()
+    {
+        var geo = await Services.GeoClient.LocateAsync(Server == None ? null : Server);
+        if (!IsConnected) return; // se desconectó mientras se consultaba
+        Geo = geo;
+        if (geo is null) log.Info("No se pudo ubicar el servidor; el mapa no resalta ninguna región");
+        else log.Info($"Servidor ubicado en {geo.Country}");
+    }
+
     private void ResetStats() => (Elapsed, Total, TotalDown, TotalUp, RateDown, RateUp) = (None, None, None, None, "", "");
 
     // Gráfica de los últimos 60 s (bajada y subida con la misma escala). Tamaño fijo = el del lienzo de HomePage.
@@ -137,6 +158,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         IsConnected = true;
         Status = "Conectado";
         log.Info($"Túnel «{name}» ya activo al abrir la aplicación");
+        _ = LocateServerAsync();
     }
 
     public string ConfName => ConfPath is null ? "Sin configuración" : Path.GetFileName(ConfPath);
@@ -149,11 +171,11 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         Server = ReadServer(value);
     }
 
-    // Solo el endpoint (no es secreto) para la tarjeta del servidor; si el .conf no se puede leer queda "—" y el error real sale al conectar.
+    // Solo el host del endpoint, sin puerto (no es secreto), para la tarjeta del servidor; si el .conf no se puede leer queda "—" y el error real sale al conectar.
     private static string ReadServer(string? path)
     {
         if (path is null) return None;
-        try { return WgConfig.Parse(File.ReadAllText(path)).Peers.FirstOrDefault()?.Endpoint ?? None; }
+        try { return WgConfig.Parse(File.ReadAllText(path)).Peers.FirstOrDefault()?.Endpoint is { } ep ? ServerInfo.Host(ep) ?? None : None; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or InvalidOperationException) { return None; }
     }
 
@@ -173,6 +195,7 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
                 await tunnel.DisconnectAsync(name);
                 DeleteTempConf();
                 IsConnected = false;
+                Geo = null;
                 Status = "Desconectado";
                 log.Info("Desconectado");
             }
@@ -180,11 +203,12 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
             {
                 await EnsureEngineAsync();
                 Status = "Conectando…";
-                log.Info($"Conectando «{name}» ({(routes.IsFullTunnel ? "todo el tráfico" : "con rutas personalizadas")})");
+                log.Info($"Conectando «{name}» ({(routes.IsFullTunnel ? "todo el tráfico" : "con rutas personalizadas")}{(BlockAds ? ", bloqueo de anuncios" : "")})");
                 await tunnel.ConnectAsync(await PrepareConfAsync(ConfPath));
                 IsConnected = true;
                 Status = "Conectado";
                 log.Info("Conectado");
+                _ = LocateServerAsync();
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or FormatException)
@@ -214,6 +238,8 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         var cfg = WgConfig.Parse(await File.ReadAllTextAsync(confPath));
         if (!routes.IsFullTunnel)
             cfg = cfg.WithAllowedIps(await routes.BuildAllowedIpsAsync(cfg.Peers.FirstOrDefault()?.Endpoint));
+
+        if (BlockAds) cfg = cfg.WithDns(Core.AdBlock.Dns);
 
         tempConf = Path.Combine(Services.SecureRunDir.Ensure(), TunnelName + ".conf");
         await File.WriteAllTextAsync(tempConf, cfg.Serialize());
