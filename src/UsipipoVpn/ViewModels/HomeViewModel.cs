@@ -86,26 +86,26 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     private readonly List<long> rxHistory = [], txHistory = [];
 
     [ObservableProperty]
-    public partial PointCollection RxPoints { get; set; } = new();
+    public partial (double X, double Y)[] RxPoints { get; set; } = [];
 
     [ObservableProperty]
-    public partial PointCollection TxPoints { get; set; } = new();
+    public partial (double X, double Y)[] TxPoints { get; set; } = [];
 
     /// <summary>Polígonos cerrados (línea + base) para el estilo "área" de la gráfica.</summary>
     [ObservableProperty]
-    public partial PointCollection RxArea { get; set; } = new();
+    public partial (double X, double Y)[] RxArea { get; set; } = [];
 
     [ObservableProperty]
-    public partial PointCollection TxArea { get; set; } = new();
+    public partial (double X, double Y)[] TxArea { get; set; } = [];
 
     private void ClearChart()
     {
         rxHistory.Clear();
         txHistory.Clear();
-        RxPoints = new();
-        TxPoints = new();
-        RxArea = new();
-        TxArea = new();
+        RxPoints = [];
+        TxPoints = [];
+        RxArea = [];
+        TxArea = [];
     }
 
     private void UpdateChart(TrafficRate rate)
@@ -117,17 +117,10 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
         var max = Math.Max(rxHistory.Max(), txHistory.Max());
         var rx = Sparkline.Points(rxHistory, ChartWidth, ChartHeight, max);
         var tx = Sparkline.Points(txHistory, ChartWidth, ChartHeight, max);
-        RxPoints = ToCollection(rx);
-        TxPoints = ToCollection(tx);
-        RxArea = ToCollection(Sparkline.Area(rx, ChartHeight));
-        TxArea = ToCollection(Sparkline.Area(tx, ChartHeight));
-    }
-
-    private static PointCollection ToCollection((double X, double Y)[] points)
-    {
-        var collection = new PointCollection();
-        foreach (var (x, y) in points) collection.Add(new Windows.Foundation.Point(x, y));
-        return collection;
+        RxPoints = rx;
+        TxPoints = tx;
+        RxArea = Sparkline.Area(rx, ChartHeight);
+        TxArea = Sparkline.Area(tx, ChartHeight);
     }
 
     /// <summary>Nombre del túnel = nombre del .conf saneado (el motor crea el adaptador con ese nombre).</summary>

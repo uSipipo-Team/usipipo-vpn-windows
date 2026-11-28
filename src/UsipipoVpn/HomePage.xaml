@@ -10,7 +10,7 @@
     <Grid Padding="16" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="380" />
         </Grid.ColumnDefinitions>
 
         <Border Style="{StaticResource CardBorderStyle}" Padding="0">
@@ -89,8 +89,13 @@
         </Border>
 
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="12">
-                <Border Style="{StaticResource CardBorderStyle}" Visibility="{x:Bind Look.ShowElapsed, Mode=OneWay}">
+            <StackPanel Spacing="12" Margin="0,0,14,0">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource CardBorderStyle}" Visibility="{x:Bind Look.ShowElapsed, Mode=OneWay}">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Tiempo de conexión" Style="{StaticResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -98,6 +103,18 @@
                                    Style="{StaticResource TitleTextBlockStyle}" />
                     </StackPanel>
                 </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Visibility="{x:Bind Look.ShowServer, Mode=OneWay}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Servidor" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.Server, Mode=OneWay}" AutomationProperties.AutomationId="HomeServer" />
+                            <TextBlock Text="{x:Bind ViewModel.Location, Mode=OneWay}" AutomationProperties.AutomationId="HomeLocation"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
                 <Border Style="{StaticResource CardBorderStyle}" Visibility="{x:Bind Look.ShowTraffic, Mode=OneWay}">
                     <StackPanel Spacing="8">
@@ -127,30 +144,20 @@
                               Visibility="{x:Bind Look.ShowChart, Mode=OneWay}"
                               AutomationProperties.AutomationId="HomeTrafficChart"
                               AutomationProperties.Name="Gráfica de tráfico de los últimos 60 segundos">
-                            <Polygon Points="{x:Bind ViewModel.RxArea, Mode=OneWay}" Opacity="0.25" StrokeThickness="0"
+                            <Polygon Points="{x:Bind local:HomePage.Pts(ViewModel.RxArea), Mode=OneWay}" Opacity="0.25" StrokeThickness="0"
                                      Fill="{ThemeResource UsipipoAccentBrush}"
                                      Visibility="{x:Bind local:HomePage.AreaVisible(Look.ChartStyle), Mode=OneWay}" />
-                            <Polygon Points="{x:Bind ViewModel.TxArea, Mode=OneWay}" Opacity="0.15" StrokeThickness="0"
+                            <Polygon Points="{x:Bind local:HomePage.Pts(ViewModel.TxArea), Mode=OneWay}" Opacity="0.15" StrokeThickness="0"
                                      Fill="{ThemeResource TextFillColorSecondaryBrush}"
                                      Visibility="{x:Bind local:HomePage.AreaVisible(Look.ChartStyle), Mode=OneWay}" />
-                            <Polyline Points="{x:Bind ViewModel.RxPoints, Mode=OneWay}" StrokeThickness="2"
+                            <Polyline Points="{x:Bind local:HomePage.Pts(ViewModel.RxPoints), Mode=OneWay}" StrokeThickness="2"
                                       Stroke="{ThemeResource UsipipoAccentBrush}" />
-                            <Polyline Points="{x:Bind ViewModel.TxPoints, Mode=OneWay}" StrokeThickness="2"
+                            <Polyline Points="{x:Bind local:HomePage.Pts(ViewModel.TxPoints), Mode=OneWay}" StrokeThickness="2"
                                       Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Grid>
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardBorderStyle}" Visibility="{x:Bind Look.ShowServer, Mode=OneWay}">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Servidor" Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.Server, Mode=OneWay}" AutomationProperties.AutomationId="HomeServer" />
-                        <TextBlock Text="{x:Bind ViewModel.Location, Mode=OneWay}" AutomationProperties.AutomationId="HomeLocation"
-                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </Border>
 
                 <Border Style="{StaticResource CardBorderStyle}" Padding="16,10" Visibility="{x:Bind Look.ShowAdBlock, Mode=OneWay}">
                     <Grid ColumnSpacing="8">
@@ -170,7 +177,7 @@
                     </Grid>
                 </Border>
 
-                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16" CornerRadius="8"
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16" CornerRadius="14"
                         Visibility="{x:Bind Look.ShowRoutes, Mode=OneWay}"
                         Background="{ThemeResource UsipipoCardBrush}" BorderBrush="{ThemeResource UsipipoCardStrokeBrush}"
                         Click="Routes_Click" AutomationProperties.AutomationId="HomeRoutesButton"

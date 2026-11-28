@@ -45,7 +45,7 @@
                 <Setter Property="Background" Value="{ThemeResource UsipipoCardBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource UsipipoCardStrokeBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="CornerRadius" Value="14" />
                 <Setter Property="Padding" Value="16" />
             </Style>
         </ResourceDictionary>

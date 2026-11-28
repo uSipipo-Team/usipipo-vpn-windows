@@ -27,17 +27,11 @@ public sealed partial class SettingsPage : Page
                     BorderBrush = PaletteSetting.Live("UsipipoCardStrokeBrush", ActualTheme), BorderThickness = new Thickness(1),
                 });
 
-            var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = palette.Title });
-            text.Children.Add(new TextBlock
-            {
-                Text = palette.Description, FontSize = 12, Opacity = 0.7,
-            });
-
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-            row.Children.Add(swatches);
-            row.Children.Add(text);
-            PaletteList.Items.Add(new ListViewItem { Content = row, Tag = palette.Id });
+            var tile = new StackPanel { Spacing = 6 };
+            tile.Children.Add(swatches);
+            tile.Children.Add(new TextBlock { Text = palette.Title });
+            tile.Children.Add(new TextBlock { Text = palette.Description, FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+            PaletteList.Items.Add(new GridViewItem { Content = tile, Tag = palette.Id, Padding = new Thickness(12) });
         }
         PaletteList.SelectedIndex = Math.Max(0, Palettes.All.ToList().FindIndex(p => p.Id == Look.PaletteId));
 
@@ -52,7 +46,7 @@ public sealed partial class SettingsPage : Page
 
     private void Palette_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (PaletteList.SelectedItem is ListViewItem { Tag: string id }) Look.PaletteId = id;
+        if (PaletteList.SelectedItem is GridViewItem { Tag: string id }) Look.PaletteId = id;
     }
 
     private void List_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -8,8 +8,13 @@ namespace UsipipoVpn.Services;
 /// <summary>Aplica una paleta cambiando el Color de los pinceles de App.xaml: es la misma instancia, así que todos los ThemeResource se actualizan al instante.</summary>
 public static class PaletteSetting
 {
+    /// <summary>False hasta OnLaunched: durante el constructor del App, Application.Resources lanza E_UNEXPECTED.</summary>
+    public static bool Ready { get; set; }
+
     public static void Apply(string id)
     {
+        if (!Ready) return;
+
         var palette = Palettes.Get(id);
         var themes = Application.Current.Resources.ThemeDictionaries;
         Paint((ResourceDictionary)themes["Dark"], palette.Dark);

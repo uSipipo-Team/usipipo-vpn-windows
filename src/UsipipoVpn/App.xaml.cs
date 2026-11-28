@@ -43,6 +43,13 @@ public partial class App : Application
     {
         InitializeComponent();
 
+        // Los cierres inesperados de XAML (0xC000027B) no dejan rastro en el visor de eventos: se guarda el motivo en crash.log (solo tipo, mensaje y pila; sin claves).
+        UnhandledException += (_, e) =>
+        {
+            try { File.AppendAllText(Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "crash.log"), $"{DateTime.Now:s} {e.Exception}\n{e.Message}\n\n"); }
+            catch { /* no hay nada más que hacer si ni el registro se puede escribir */ }
+        };
+
         Routes = new ViewModels.RoutesViewModel();
         Home = new ViewModels.HomeViewModel(new Core.TunnelService(new Services.ProcessRunner()), Routes, Log);
 
@@ -87,6 +94,9 @@ public partial class App : Application
     /// <param name="args">Details about the launch request and process.</param>
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
+        // La paleta se aplica aquí y no en el constructor: Application.Resources lanza E_UNEXPECTED (0x8000FFFF) mientras el App se construye.
+        Services.PaletteSetting.Ready = true;
+        Services.PaletteSetting.Apply(Look.PaletteId);
         Window = new MainWindow();
         DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         Services.ThemeSetting.Apply(Services.ThemeSetting.Load());
