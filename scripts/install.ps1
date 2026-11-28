@@ -19,7 +19,8 @@ Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedP
 
 # Un registro de desarrollo no se puede sustituir por uno empaquetado: hay que quitarlo.
 # Quitar el paquete borra su carpeta de datos, asi que se copia state.json antes y se devuelve despues.
-$dev = Get-AppxPackage -Name 'UsipipoTeam.UsipipoVpn' | Where-Object { $_.IsDevelopmentMode }
+# Tambien se reinstala si ya hay un MSIX con la misma version (Add-AppxPackage no sobrescribe version igual).
+$dev = Get-AppxPackage -Name 'UsipipoTeam.UsipipoVpn'
 $backup = $null
 if ($dev) {
     Get-Process -Name 'UsipipoVpn' -ErrorAction SilentlyContinue | Stop-Process -Force  # el tunel activo NO se toca
