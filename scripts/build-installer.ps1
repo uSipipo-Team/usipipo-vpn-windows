@@ -1,5 +1,5 @@
 <#
-  Construye el instalador dist\UsipipoVpn-Setup-<version>.exe (Inno Setup) con todo lo necesario para un PC limpio:
+  Construye el instalador dist\uSipipoVPN-<version>.exe (Inno Setup) con todo lo necesario para un PC limpio:
   el MSIX firmado, el certificado publico y el Windows App Runtime 2.x (de la cache de NuGet, firmado por Microsoft).
   Uso: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-installer.ps1 [-Package]
   -Package: ejecuta antes scripts\package.ps1 (regenera el MSIX). Requiere Inno Setup 6 (winget install JRSoftware.InnoSetup --scope user).
@@ -47,6 +47,6 @@ if ($pkg) { $defs += "/DPfn=$($pkg.PackageFamilyName)" }  # para "Ejecutar uSipi
 & $iscc /Q @defs (Join-Path $root 'installer\UsipipoVpn.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC fallo ($LASTEXITCODE)" }
 
-$out = Join-Path $root "dist\UsipipoVpn-Setup-$ver.exe"
+$out = Join-Path $root "dist\uSipipoVPN-$ver.exe"
 Get-Item $out | Select-Object Name, @{n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } }
 "SHA256: $((Get-FileHash $out -Algorithm SHA256).Hash)"
