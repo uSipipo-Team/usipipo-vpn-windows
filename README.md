@@ -108,6 +108,19 @@ El trabajo en este repositorio es multiagente: el estado vivo está en `docs/HAN
 - [AdGuard](https://adguard.com/), [OISD](https://oisd.nl/), [StevenBlack/hosts](https://github.com/StevenBlack/hosts), [Peter Lowe](https://pgl.yoyo.org/adservers/), [EasyList](https://easylist.to/), [uBlock Origin / uAssets](https://github.com/uBlockOrigin/uAssets), [URLhaus](https://urlhaus.abuse.ch/) (vía [malware-filter](https://gitlab.com/malware-filter/malware-filter)) y [DandelionSprout/adfilt](https://github.com/DandelionSprout/adfilt) (AntiMalware): listas de bloqueo.
 - [Windows App SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/), [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) y [Inno Setup](https://jrsoftware.org/isinfo.php).
 
+
+## Dependabot
+
+Este repositorio utiliza **Dependabot** para mantener actualizadas las dependencias de forma automática.
+
+- **Ecosistemas monitoreados:** NuGet, GitHub Actions, Windows Store.
+- **Frecuencia:** Actualizaciones semanales.
+- **PRs automáticos:** Se crean hasta 4 pull requests por ecosistema con mensajes de commit prefijados (`build(deps)` y `ci(deps)`).
+- **Revisiones:** Asignadas al equipo `usipipo` de forma configurada.
+- **Ignoradas:** Actualizaciones de parche menor en dependencias directas e indirectas, y parches en flujos de trabajo de GitHub Actions.
+
+Los pull requests de Dependabot están diseñados para ser seguros y no romper el build: todos los cambios pasan por `dotnet build UsipipoVpn.slnx -warnaserror` y `dotnet test` en el repositorio antes de ser mergeados.
+
 ---
 
 *Desarrollada por usipipo-team y tasalo-team.*

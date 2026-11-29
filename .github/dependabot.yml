@@ -2,9 +2,24 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
-    schedule: { interval: weekly }
-    commit-message: { prefix: "build(deps)" }
+    schedule:
+      interval: weekly
+    open-pull-requests-allowed: 4
+    commit-message:
+      prefix: "build(deps)"
+    reviewers:
+      - usipipo
+    reviewers-mode: configure
+    reviewers-limit: 1
+    add-labels:
+      - dependencies
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
-    commit-message: { prefix: "ci(deps)" }
+    schedule:
+      interval: weekly
+    open-pull-requests-allowed: 4
+    commit-message:
+      prefix: "ci(deps)"
+    ignore:
+      - dependency-type: workflow
+        update-type: patch
