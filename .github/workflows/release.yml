@@ -127,6 +127,12 @@ jobs:
       - name: MSIX firmado + Setup.exe
         if: steps.ver.outputs.build == 'true'
         shell: pwsh
+        env:
+          # El restore de publicacion (ReadyToRun, runtime packs) cambia el grafo y no cabe en packages.lock.json:
+          # package.ps1 ya tiene que revertir esos lock files en local. Con CI=true Directory.Build.props fuerza
+          # RestoreLockedMode y `winapp package` falla con "Publish restore failed". El restore bloqueado del
+          # paso anterior y de ci.yml sigue vigilando las dependencias normales.
+          CI: 'false'
         run: ./scripts/build-installer.ps1 -Package
 
       - name: Verificar firma y calcular huellas
