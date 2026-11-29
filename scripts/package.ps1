@@ -8,9 +8,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $sign = Join-Path $env:USERPROFILE '.usipipo-signing'
-$pfx = Join-Path $sign 'usipipo-dev.pfx'
+# CI (release.yml) inyecta el certificado con USIPIPO_SIGN_PFX / USIPIPO_SIGN_PASSWORD; en local se usa %USERPROFILE%\.usipipo-signing.
+$pfx = if ($env:USIPIPO_SIGN_PFX) { $env:USIPIPO_SIGN_PFX } else { Join-Path $sign 'usipipo-dev.pfx' }
 if (-not (Test-Path $pfx)) { throw "Falta $pfx. Genera uno: winapp cert generate --manifest src\UsipipoVpn\Package.appxmanifest --output `"$pfx`" --password <clave> (guarda la clave en $sign\password.txt)" }
-$pw = (Get-Content (Join-Path $sign 'password.txt') -Raw).Trim()
+$pw = if ($env:USIPIPO_SIGN_PASSWORD) { $env:USIPIPO_SIGN_PASSWORD } else { (Get-Content (Join-Path $sign 'password.txt') -Raw).Trim() }
 
 Push-Location $root
 try {

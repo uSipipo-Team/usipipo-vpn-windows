@@ -1,0 +1,187 @@
+name: Release (Windows)
+
+# Mismo patron que el APK de Android (taso-android/build-apk.yml):
+#  - push a main: si la version del manifiesto (src/UsipipoVpn/Package.appxmanifest, X.Y.Z.0) aun NO tiene
+#    Release vX.Y.Z, compila, prueba, firma con el certificado de los secretos y publica una pre-release
+#    con Setup.exe + MSIX + certificado publico + SHA256SUMS. Si ya existe, el job termina sin compilar.
+#  - pull_request / manual: compila y empaqueta con un certificado EFIMERO (solo comprueba que el empaquetado
+#    funciona; el artefacto es instalable para pruebas pero NO es una version firmada con la identidad del equipo).
+#
+# Secretos (Settings > Secrets and variables > Actions), se crean una vez con scripts/new-signing-cert.ps1:
+#   WINDOWS_SIGNING_PFX_BASE64    el .pfx en base64
+#   WINDOWS_SIGNING_PFX_PASSWORD  su contrasena
+# El Publisher del manifiesto (CN=usipipo-team) debe coincidir con el sujeto del certificado.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/**
+      - installer/**
+      - engine/**
+      - src/**
+  workflow_dispatch:
+
+permissions:
+  contents: write   # solo se usa para crear la Release en push a main
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WINAPP_VERSION: '0.8.0'
+      WINAPP_X64_SHA256: '67A8E1D39421A5EF5309C7017327C6A70EA6215A0E56E47EC22A7E9EC3B914E6'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Version y estado de la Release
+        id: ver
+        shell: pwsh
+        run: |
+          $m = Get-Content src/UsipipoVpn/Package.appxmanifest -Raw
+          if ($m -notmatch '<Identity[^>]*Version="(\d+)\.(\d+)\.(\d+)\.0"') { throw 'No se pudo leer Version (X.Y.Z.0) de Package.appxmanifest' }
+          $v = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+          $null = gh release view "v$v" 2>$null
+          $released = ($LASTEXITCODE -eq 0)
+          $publish = ($env:GITHUB_EVENT_NAME -eq 'push') -and -not $released
+          $build = $publish -or ($env:GITHUB_EVENT_NAME -ne 'push')
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "build=$($build.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "version=$v released=$released publish=$publish build=$build"
+          exit 0
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        if: steps.ver.outputs.build == 'true'
+        with:
+          global-json-file: global.json
+
+      - name: WinApp CLI (version y hash fijados)
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'winappcli.zip'
+          curl.exe -fL --retry 3 -sS -o $zip "https://github.com/microsoft/WinAppCli/releases/download/v$env:WINAPP_VERSION/winappcli-x64.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'no se pudo descargar winapp' }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:WINAPP_X64_SHA256) { throw 'hash de winapp distinto al fijado' }
+          $dir = Join-Path $env:RUNNER_TEMP 'winappcli'
+          Expand-Archive $zip $dir -Force
+          $dir >> $env:GITHUB_PATH
+          & (Join-Path $dir 'winapp.exe') --version
+
+      - name: Restore (bloqueado por packages.lock.json) y tests
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          dotnet restore UsipipoVpn.slnx --locked-mode
+          if ($LASTEXITCODE -ne 0) { throw 'restore fallo' }
+          dotnet test tests/UsipipoVpn.Core.Tests -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'tests fallaron' }
+
+      - name: Motor WireGuard (fetch-engine.ps1, todo con hash fijado)
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        run: ./scripts/fetch-engine.ps1
+
+      - name: Certificado de firma
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        env:
+          PUBLISH: ${{ steps.ver.outputs.publish }}
+          PFX_B64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'usipipo-sign.pfx'
+          if ($env:PUBLISH -eq 'true') {
+            if (-not $env:PFX_B64 -or -not $env:PFX_PASSWORD) {
+              throw 'Faltan los secretos WINDOWS_SIGNING_PFX_BASE64 / WINDOWS_SIGNING_PFX_PASSWORD (ver scripts/new-signing-cert.ps1). No se publica con un certificado distinto cada vez.'
+            }
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_B64))
+            $pw = $env:PFX_PASSWORD
+          } else {
+            $pw = [guid]::NewGuid().ToString('N')
+            "::add-mask::$pw"
+            winapp cert generate --manifest src/UsipipoVpn/Package.appxmanifest --output $pfx --password $pw --valid-days 30
+            if ($LASTEXITCODE -ne 0) { throw 'no se pudo generar el certificado efimero' }
+          }
+          "USIPIPO_SIGN_PFX=$pfx" >> $env:GITHUB_ENV
+          "USIPIPO_SIGN_PASSWORD=$pw" >> $env:GITHUB_ENV
+          exit 0
+
+      - name: Inno Setup
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          $found = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ }
+          if (-not $found) { choco install innosetup --no-progress -y; if ($LASTEXITCODE -ne 0) { throw 'no se pudo instalar Inno Setup' } }
+          exit 0
+
+      - name: MSIX firmado + Setup.exe
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        env:
+          # El restore de publicacion (ReadyToRun, runtime packs) cambia el grafo y no cabe en packages.lock.json:
+          # package.ps1 ya tiene que revertir esos lock files en local. Con CI=true Directory.Build.props fuerza
+          # RestoreLockedMode y `winapp package` falla con "Publish restore failed". El restore bloqueado del
+          # paso anterior y de ci.yml sigue vigilando las dependencias normales.
+          CI: 'false'
+        run: ./scripts/build-installer.ps1 -Package
+
+      - name: Verificar firma y calcular huellas
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          $msix = "dist/UsipipoVpn_$v.0_x64.msix"
+          $cer = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 (Resolve-Path dist/usipipo-dev.cer)
+          $sig = Get-AuthenticodeSignature $msix
+          if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Thumbprint -ne $cer.Thumbprint) {
+            throw "El MSIX no esta firmado con usipipo-dev.cer (estado: $($sig.Status))"
+          }
+          Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.msix', '.cer' } |
+            ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+            Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
+          exit 0
+
+      - name: Subir artefactos
+        if: steps.ver.outputs.build == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.ver.outputs.publish == 'true' && format('usipipo-vpn-windows-v{0}', steps.ver.outputs.version) || 'usipipo-vpn-windows-test-cert-efimero' }}
+          retention-days: ${{ steps.ver.outputs.publish == 'true' && 90 || 7 }}
+          path: |
+            dist/UsipipoVpn-Setup-*.exe
+            dist/*.msix
+            dist/usipipo-dev.cer
+            dist/SHA256SUMS.txt
+
+      - name: Publicar Release (version nueva en main)
+        if: steps.ver.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          $fp = (Get-FileHash dist/usipipo-dev.cer -Algorithm SHA256).Hash
+          @"
+          Pre-release para testers de uSipipo VPN para Windows $v.
+
+          **Instalar:** descarga y ejecuta ``UsipipoVpn-Setup-$v.exe``. Confia en el certificado de firma del paquete
+          (``usipipo-dev.cer``, solo en "Personas de confianza"), instala Windows App Runtime si falta, la app y el motor.
+          Windows SmartScreen puede avisar porque el certificado es autofirmado (aun no es de una CA publica).
+
+          **Verificar:** compara el SHA-256 de lo descargado con ``SHA256SUMS.txt``.
+
+          **Huella SHA-256 del certificado de firma:**
+          ``$fp``
+          "@ | Set-Content notes.md -Encoding utf8
+          gh release create "v$v" "dist/UsipipoVpn-Setup-$v.exe" "dist/UsipipoVpn_$v.0_x64.msix" dist/usipipo-dev.cer dist/SHA256SUMS.txt `
+            --target $env:GITHUB_SHA --title "uSipipo VPN para Windows v$v" --notes-file notes.md --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create fallo' }
