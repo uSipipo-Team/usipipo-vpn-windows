@@ -1,0 +1,75 @@
+name: Bootstrap Signing Certificate
+
+# Genera UNA VEZ el certificado de release y lo guarda en los secretos del repo.
+# Se borra despues de ejecutarlo: la renovacion se hace en local con scripts\new-signing-cert.ps1.
+# Secretos que deja:
+#   WINDOWS_SIGNING_PFX_BASE64    el .pfx en base64
+#   WINDOWS_SIGNING_PFX_PASSWORD  su contrasena
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  secrets: write
+
+jobs:
+  bootstrap:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      WINAPP_VERSION: '0.8.0'
+      WINAPP_X64_SHA256: '67A8E1D39421A5EF5309C7017327C6A70EA6215A0E56E47EC22A7E9EC3B914E6'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WinApp CLI (version y hash fijados)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'winappcli.zip'
+          curl.exe -fL --retry 3 -sS -o $zip "https://github.com/microsoft/WinAppCli/releases/download/v$env:WINAPP_VERSION/winappcli-x64.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'no se pudo descargar winapp' }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:WINAPP_X64_SHA256) { throw 'hash de winapp distinto al fijado' }
+          $dir = Join-Path $env:RUNNER_TEMP 'winappcli'
+          Expand-Archive $zip $dir -Force
+          $dir >> $env:GITHUB_PATH
+          & (Join-Path $dir 'winapp.exe') --version
+
+      - name: Generar certificado (CN=usipipo-team, igual que el Publisher del manifiesto)
+        shell: pwsh
+        run: |
+          $pw = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
+          "::add-mask::$pw"
+          $pfx = Join-Path $env:RUNNER_TEMP 'usipipo-release.pfx'
+          winapp cert generate --manifest src/UsipipoVpn/Package.appxmanifest --output $pfx --password $pw --valid-days 1825
+          if ($LASTEXITCODE -ne 0) { throw 'winapp cert generate fallo' }
+          $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfx, $pw)
+          Write-Host "Certificado: $($cert.Subject)  vence: $($cert.NotAfter.ToString('yyyy-MM-dd'))  SHA-1: $($cert.Thumbprint)"
+          # El Publisher del manifiesto debe coincidir con el sujeto del cert o MSIX no se podra firmar.
+          $manifest = Get-Content src/UsipipoVpn/Package.appxmanifest -Raw
+          if ($manifest -notmatch 'Publisher="([^"]+)"') { throw 'No se pudo leer el Publisher del manifiesto' }
+          $publisher = $Matches[1]
+          if ($cert.Subject -ne $publisher) { throw "El sujeto del cert ($($cert.Subject)) no coincide con el Publisher del manifiesto ($publisher)" }
+          Set-Content (Join-Path $env:RUNNER_TEMP 'password.txt') $pw -Encoding ascii
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes($pfx)) | Set-Content (Join-Path $env:RUNNER_TEMP 'pfx.base64.txt') -Encoding ascii
+
+      - name: Guardar los secretos del repo
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tmp = $env:RUNNER_TEMP
+          Get-Content (Join-Path $tmp 'pfx.base64.txt') -Raw | gh secret set WINDOWS_SIGNING_PFX_BASE64 --repo uSipipo-Team/usipipo-vpn-windows
+          if ($LASTEXITCODE -ne 0) { throw 'no se pudo crear WINDOWS_SIGNING_PFX_BASE64' }
+          Get-Content (Join-Path $tmp 'password.txt') -Raw | gh secret set WINDOWS_SIGNING_PFX_PASSWORD --repo uSipipo-Team/usipipo-vpn-windows
+          if ($LASTEXITCODE -ne 0) { throw 'no se pudo crear WINDOWS_SIGNING_PFX_PASSWORD' }
+
+      - name: Verificar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh secret list --repo uSipipo-Team/usipipo-vpn-windows
+          $need = @('WINDOWS_SIGNING_PFX_BASE64', 'WINDOWS_SIGNING_PFX_PASSWORD')
+          $have = (gh secret list --repo uSipipo-Team/usipipo-vpn-windows --json name --jq '.[].name')
+          foreach ($n in $need) { if ($have -notcontains $n) { throw "Falta el secreto $n" } }
+          Write-Host 'OK: los dos secretos de firma estan configurados'
