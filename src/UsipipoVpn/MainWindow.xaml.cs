@@ -1,7 +1,8 @@
-using Microsoft.UI.Windowing;
+﻿using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using UsipipoVpn.Core;
 
 namespace UsipipoVpn;
 
@@ -27,6 +28,7 @@ public sealed partial class MainWindow : Window
 
         Nav.SelectedItem = Nav.Items[0];
         InitTray();
+        _ = CheckForUpdateAsync();
     }
 
     // Cerrar la ventana la oculta a la bandeja; solo "Salir" del menú la cierra de verdad.
@@ -76,4 +78,20 @@ public sealed partial class MainWindow : Window
         };
         if (page is not null) ContentFrame.Navigate(page);
     }
+    // Aviso (no automatico): si hay una release mas nueva se muestra; el usuario decide si abrir la pagina de descarga.
+    private string _updateUrl = UpdateCheck.ReleasesPage;
+
+    private async Task CheckForUpdateAsync()
+    {
+        var info = await Services.UpdateService.CheckAsync();
+        if (info is null) return;
+        _updateUrl = info.Url;
+        UpdateBar.Title = "Hay una actualización disponible";
+        UpdateBar.Message = $"uSipipo VPN {info.Version} ya está disponible (tienes la {Services.UpdateService.Current()}).";
+        UpdateBar.IsOpen = true;
+        App.Log.Info($"Actualización disponible: {info.Version}");
+    }
+
+    private async void Update_Click(object sender, RoutedEventArgs e) =>
+        await Windows.System.Launcher.LaunchUriAsync(new Uri(_updateUrl));
 }
