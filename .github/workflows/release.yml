@@ -159,7 +159,7 @@ jobs:
           name: ${{ steps.ver.outputs.publish == 'true' && format('usipipo-vpn-windows-v{0}', steps.ver.outputs.version) || 'usipipo-vpn-windows-test-cert-efimero' }}
           retention-days: ${{ steps.ver.outputs.publish == 'true' && 90 || 7 }}
           path: |
-            dist/uSipipoVPN-*.exe
+            dist/uSipipoVPN-Setup-*.exe
             dist/*.msix
             dist/usipipo-dev.cer
             dist/SHA256SUMS.txt
@@ -173,7 +173,7 @@ jobs:
           @"
           Pre-release para testers de uSipipo VPN para Windows $v.
 
-          **Instalar:** descarga y ejecuta ``uSipipoVPN-$v.exe``. Confia en el certificado de firma del paquete
+          **Instalar:** descarga y ejecuta ``uSipipoVPN-Setup-$v.exe``. Confia en el certificado de firma del paquete
           (``usipipo-dev.cer``, solo en "Personas de confianza"), instala Windows App Runtime si falta, la app y el motor.
           Windows SmartScreen puede avisar porque el certificado es autofirmado (aun no es de una CA publica).
 
@@ -182,6 +182,6 @@ jobs:
           **Huella SHA-256 del certificado de firma:**
           ``$fp``
           "@ | Set-Content notes.md -Encoding utf8
-          gh release create "v$v" "dist/uSipipoVPN-$v.exe" "dist/UsipipoVpn_$v.0_x64.msix" dist/usipipo-dev.cer dist/SHA256SUMS.txt `
+          gh release create "v$v" "dist/uSipipoVPN-Setup-$v.exe" "dist/UsipipoVpn_$v.0_x64.msix" dist/usipipo-dev.cer dist/SHA256SUMS.txt `
             --target $env:GITHUB_SHA --title "uSipipo VPN para Windows v$v" --notes-file notes.md --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'gh release create fallo' }
