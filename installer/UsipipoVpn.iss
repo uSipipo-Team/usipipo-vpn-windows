@@ -43,6 +43,12 @@ CloseApplications=no
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
+#ifdef Lite
+[Tasks]
+; Solo aparece si WireGuard no esta instalado. Marcada por defecto: el Setup lo descarga del sitio oficial.
+Name: "installwg"; Description: "Descargar e instalar WireGuard (requisito de la edicion Lite; no se ha encontrado en este equipo)"; Check: WireGuardMissing
+#endif
+
 [Files]
 ; Carga util: se extrae a {tmp} (no se copia a {app}) y la instala el script de instalacion.
 Source: "stage\*"; Flags: dontcopy
@@ -59,31 +65,36 @@ Filename: "{win}\explorer.exe"; Parameters: "shell:AppsFolder\{#Pfn}!App"; Descr
 
 [Code]
 #ifdef Lite
-// La edicion Lite no trae motor: levanta el tunel con el WireGuard oficial. Se avisa antes de instalar si falta.
-function InitializeSetup(): Boolean;
+// La edicion Lite no trae motor: levanta el tunel con el WireGuard oficial (https://www.wireguard.com/install/).
+function WireGuardMissing(): Boolean;
 begin
-  Result := True;
-  if not FileExists(ExpandConstant('{commonpf64}\WireGuard\wireguard.exe')) then
-    Result := SuppressibleMsgBox('uSipipo VPN Lite necesita WireGuard instalado (https://www.wireguard.com/install/).' + #13#10 +
-      'No se ha encontrado. Puedes instalarlo despues, pero la app no podra conectar hasta entonces.' + #13#10#13#10 +
-      'Continuar con la instalacion?', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+  Result := not FileExists(ExpandConstant('{commonpf64}\WireGuard\wireguard.exe'));
 end;
 #endif
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
+  Params: String;
 begin
   if CurStep = ssInstall then
   begin
     WizardForm.StatusLabel.Caption := 'Instalando {#AppTitle} (puede tardar un minuto)...';
     ExtractTemporaryFiles('*');
-    if (not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-          '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\{#InstallScript}') + '" -StageDir "' + ExpandConstant('{tmp}') + '"',
-          '', SW_HIDE, ewWaitUntilTerminated, Code)) or (Code <> 0) then
+    Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\{#InstallScript}') + '" -StageDir "' + ExpandConstant('{tmp}') + '"';
+#ifdef Lite
+    if WizardIsTaskSelected('installwg') then
+      Params := Params + ' -InstallWireGuard';
+#endif
+    if (not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code)) or
+       ((Code <> 0) and (Code <> 3)) then
     begin
       SuppressibleMsgBox('No se pudo instalar {#AppTitle}.' + #13#10 + 'Detalles: ' + ExpandConstant('{%TEMP}\usipipo-setup.log'), mbError, MB_OK, IDOK);
       Abort;
     end;
+    if Code = 3 then
+      SuppressibleMsgBox('{#AppTitle} se ha instalado, pero no se pudo instalar WireGuard.' + #13#10 +
+        'Instalalo desde https://www.wireguard.com/install/ para poder conectar.' + #13#10 +
+        'Detalles: ' + ExpandConstant('{%TEMP}\usipipo-setup.log'), mbInformation, MB_OK, IDOK);
   end;
 end;

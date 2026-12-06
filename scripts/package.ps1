@@ -26,12 +26,16 @@ try {
         $m = $m.Replace('Name="UsipipoTeam.UsipipoVpn"', 'Name="UsipipoTeam.UsipipoVpnLite"').Replace('<DisplayName>uSipipo VPN</DisplayName>', '<DisplayName>uSipipo VPN Lite</DisplayName>').Replace('DisplayName="uSipipo VPN"', 'DisplayName="uSipipo VPN Lite"')
         [IO.File]::WriteAllText($mf, $m, (New-Object Text.UTF8Encoding($true)))
     }
-    winapp package src\UsipipoVpn\UsipipoVpn.csproj --arch x64 --cert $pfx --cert-password $pw --output dist
+    # winapp nombra el MSIX por el ensamblado (UsipipoVpn_<ver>_x64.msix), igual en ambas ediciones: la Lite se genera en una
+    # carpeta temporal para no pisar el MSIX de la completa (en CI se compilan las dos seguidas).
+    $outDir = if ($Edition -eq 'Lite') { Join-Path $root 'dist\lite-tmp' } else { Join-Path $root 'dist' }
+    New-Item -ItemType Directory -Force $outDir | Out-Null
+    winapp package src\UsipipoVpn\UsipipoVpn.csproj --arch x64 --cert $pfx --cert-password $pw --output $outDir
     if ($LASTEXITCODE -ne 0) { throw "winapp package fallo ($LASTEXITCODE)" }
     if ($Edition -eq 'Lite') {
-        # winapp nombra el MSIX por el ensamblado (UsipipoVpn_<ver>_x64.msix): se renombra para no pisar el de la edicion completa.
         $ver = [regex]::Match($orig, 'Version="(\d+\.\d+\.\d+\.\d+)"').Groups[1].Value
-        Move-Item (Join-Path $root "dist\UsipipoVpn_${ver}_x64.msix") (Join-Path $root "dist\UsipipoVpnLite_${ver}_x64.msix") -Force
+        Move-Item (Join-Path $outDir "UsipipoVpn_${ver}_x64.msix") (Join-Path $root "dist\UsipipoVpnLite_${ver}_x64.msix") -Force
+        Remove-Item -Recurse -Force $outDir
     }
 
     # Certificado PUBLICO (sin clave privada) para que otros equipos confien en el paquete.
