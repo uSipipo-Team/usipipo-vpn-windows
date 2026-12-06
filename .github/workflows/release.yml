@@ -135,16 +135,26 @@ jobs:
           CI: 'false'
         run: ./scripts/build-installer.ps1 -Package
 
+      # Edicion Lite: usa el WireGuard oficial instalado (firmado por WireGuard LLC), sin motor ni servicio propios.
+      # Pide UAC al conectar, pero no la bloquea Smart App Control. Mismo certificado, identidad UsipipoTeam.UsipipoVpnLite.
+      - name: MSIX Lite firmado + Setup Lite
+        if: steps.ver.outputs.build == 'true'
+        shell: pwsh
+        env:
+          CI: 'false'
+        run: ./scripts/build-installer.ps1 -Package -Edition Lite
+
       - name: Verificar firma y calcular huellas
         if: steps.ver.outputs.build == 'true'
         shell: pwsh
         run: |
           $v = '${{ steps.ver.outputs.version }}'
-          $msix = "dist/UsipipoVpn_$v.0_x64.msix"
           $cer = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 (Resolve-Path dist/usipipo-dev.cer)
-          $sig = Get-AuthenticodeSignature $msix
-          if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Thumbprint -ne $cer.Thumbprint) {
-            throw "El MSIX no esta firmado con usipipo-dev.cer (estado: $($sig.Status))"
+          foreach ($msix in "dist/UsipipoVpn_$v.0_x64.msix", "dist/UsipipoVpnLite_$v.0_x64.msix") {
+            $sig = Get-AuthenticodeSignature $msix
+            if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Thumbprint -ne $cer.Thumbprint) {
+              throw "$msix no esta firmado con usipipo-dev.cer (estado: $($sig.Status))"
+            }
           }
           Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.msix', '.cer' } |
             ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
@@ -160,6 +170,7 @@ jobs:
           retention-days: ${{ steps.ver.outputs.publish == 'true' && 90 || 7 }}
           path: |
             dist/uSipipoVPN-Setup-*.exe
+            dist/uSipipoVPN-Lite-Setup-*.exe
             dist/*.msix
             dist/usipipo-dev.cer
             dist/SHA256SUMS.txt
@@ -177,11 +188,15 @@ jobs:
           (``usipipo-dev.cer``, solo en "Personas de confianza"), instala Windows App Runtime si falta, la app y el motor.
           Windows SmartScreen puede avisar porque el certificado es autofirmado (aun no es de una CA publica).
 
+          **Edicion Lite:** ``uSipipoVPN-Lite-Setup-$v.exe`` usa el WireGuard oficial (https://www.wireguard.com/install/), que debe estar instalado.
+          Cada conexion pide permiso de administrador, pero funciona en PCs con Smart App Control activo (el motor propio de la edicion
+          completa no esta firmado por una CA publica y Smart App Control lo bloquea). Convive con la edicion completa.
+
           **Verificar:** compara el SHA-256 de lo descargado con ``SHA256SUMS.txt``.
 
           **Huella SHA-256 del certificado de firma:**
           ``$fp``
           "@ | Set-Content notes.md -Encoding utf8
-          gh release create "v$v" "dist/uSipipoVPN-Setup-$v.exe" "dist/UsipipoVpn_$v.0_x64.msix" dist/usipipo-dev.cer dist/SHA256SUMS.txt `
+          gh release create "v$v" "dist/uSipipoVPN-Setup-$v.exe" "dist/UsipipoVpn_$v.0_x64.msix" "dist/uSipipoVPN-Lite-Setup-$v.exe" "dist/UsipipoVpnLite_$v.0_x64.msix" dist/usipipo-dev.cer dist/SHA256SUMS.txt `
             --target $env:GITHUB_SHA --title "uSipipo VPN para Windows v$v" --notes-file notes.md --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'gh release create fallo' }
