@@ -37,6 +37,22 @@ La app gestiona túneles WireGuard mediante el motor oficial de WireGuard para W
 - **UsipipoVpn** (WinUI 3, MVVM con CommunityToolkit.Mvvm) — capa de presentación, NavigationView (Inicio · Rutas · Registros · Ajustes · Acerca de).
 - **tests/UsipipoVpn.Core.Tests** — 230 tests xUnit que cubren configuración, motor, túneles, bloqueo DNS y rutas.
 
+## Ediciones e instalación
+
+Hay dos instaladores (`Setup.exe`) en la sección *Releases*; elige uno:
+
+| Edición | Instalador | Cómo levanta el túnel | Requisito previo |
+|---|---|---|---|
+| **Completa** | `uSipipoVPN-Setup-<versión>.exe` | Motor propio embebido + servicio auxiliar: conecta sin pedir permisos cada vez. | Ninguno (lleva todo dentro). |
+| **Lite** | `uSipipoVPN-Lite-Setup-<versión>.exe` | El **WireGuard oficial** instalado en el equipo. Pide permiso de administrador (UAC) al conectar y desconectar. | **WireGuard instalado.** |
+
+> **La edición Lite necesita WireGuard instalado.** Descárgalo del sitio oficial: <https://www.wireguard.com/install/>.
+> Si no lo tienes, el instalador Lite te ofrece **descargarlo e instalarlo automáticamente** (casilla marcada por defecto; solo aparece si WireGuard no está en el equipo). La descarga viene de `download.wireguard.com`, con versión y hash SHA-256 fijados y firma de WireGuard LLC comprobada antes de instalar. Si falla, la app queda instalada y el instalador te avisa de que lo instales a mano; sin WireGuard la app no puede conectar.
+
+**¿Cuál elegir?** Si Windows tiene *Smart App Control* activado (viene así en los equipos con Windows 11 recién instalado), bloquea el motor propio de la edición Completa porque todavía no está firmado con un certificado de confianza pública. En ese caso usa la **Lite**, que solo ejecuta el `wireguard.exe` oficial, firmado por WireGuard.
+
+Los instaladores están firmados con un certificado propio de usipipo-team (no de una autoridad pública), por lo que SmartScreen puede mostrar un aviso la primera vez: *Más información → Ejecutar de todos modos*.
+
 ## Requisitos
 
 - Windows 11 (de 64 bits; no funciona en modo S)
