@@ -51,7 +51,7 @@ public partial class App : Application
         };
 
         Routes = new ViewModels.RoutesViewModel();
-        Home = new ViewModels.HomeViewModel(new Core.TunnelService(new Services.ProcessRunner()), Routes, Log);
+        Home = new ViewModels.HomeViewModel(new Core.TunnelService(new Services.ProcessRunner(), Services.Edition.Backend), Routes, Log);
 
         // Se restaura la sesión anterior ANTES de suscribir el guardado, para no reescribir el archivo al cargar.
         var saved = Services.StateStore.Load();
@@ -90,7 +90,15 @@ public partial class App : Application
         Home.SyncWithAdapter();
 
         Log.Info("Aplicación iniciada");
-        if (Core.EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists) is null)
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (Services.Edition.IsLite)
+        {
+            if (Core.OfficialWireGuard.Find(programFiles, File.Exists) is null)
+                Log.Warn("No se encontró WireGuard: instálalo desde https://www.wireguard.com/install/ para poder conectar");
+            else
+                Log.Info("Edición lite: se usa el WireGuard oficial; conectar y desconectar piden permiso de administrador");
+        }
+        else if (Core.EngineLocator.Find(programFiles, File.Exists) is null)
             Log.Info("El motor del túnel se instalará al conectar por primera vez (pide permiso de administrador)");
         else if (!Services.ProcessRunner.HelperAvailable())
             Log.Info("Servicio auxiliar no disponible: conectar y desconectar pedirá permiso de administrador (Setup.exe lo instala)");

@@ -402,6 +402,13 @@ public partial class HomeViewModel(TunnelService tunnel, RoutesViewModel routes,
     private async Task EnsureEngineAsync()
     {
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (tunnel.Backend == TunnelBackend.OfficialWireGuard)
+        {
+            // Edición lite: no hay motor que copiar; solo hace falta el WireGuard oficial (se comprueba antes de arrancar el filtro DNS).
+            if (OfficialWireGuard.Find(programFiles, File.Exists) is null)
+                throw new InvalidOperationException("WireGuard no está instalado. Instálalo desde wireguard.com/install y vuelve a conectar.");
+            return;
+        }
         if (EngineLocator.Find(programFiles, File.Exists) is not null) return;
 
         Status = "Instalando el motor del túnel…";

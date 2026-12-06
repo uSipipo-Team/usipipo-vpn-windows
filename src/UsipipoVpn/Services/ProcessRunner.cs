@@ -33,6 +33,8 @@ public sealed class ProcessRunner : IProcessRunner
         {
             EngineLocator.ExeName => EngineLocator.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists)
                 ?? throw new InvalidOperationException("El motor del túnel no está instalado."),
+            OfficialWireGuard.ExeName => OfficialWireGuard.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), File.Exists)
+                ?? throw new InvalidOperationException("WireGuard no está instalado (https://www.wireguard.com/install/)."),
             "powershell.exe" => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
             _ => throw new ArgumentException("Ejecutable no permitido.", nameof(command)),
         };
