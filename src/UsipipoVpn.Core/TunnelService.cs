@@ -28,13 +28,15 @@ public static class EngineLocator
 
 /// <summary>Conecta/desconecta con el motor propio (crea/borra el servicio del túnel).</summary>
 /// <remarks>Los errores solo incluyen el código de salida: la salida de los procesos puede contener claves.</remarks>
-public sealed class TunnelService(IProcessRunner runner)
+public sealed class TunnelService(IProcessRunner runner, TunnelBackend backend = TunnelBackend.OwnEngine)
 {
+    public TunnelBackend Backend => backend;
+
     public Task ConnectAsync(string confPath, CancellationToken ct = default) =>
-        RunOrThrow(TunnelCommands.Install(confPath), ct);
+        RunOrThrow(backend == TunnelBackend.OfficialWireGuard ? OfficialWireGuard.Install(confPath) : TunnelCommands.Install(confPath), ct);
 
     public Task DisconnectAsync(string name, CancellationToken ct = default) =>
-        RunOrThrow(TunnelCommands.Uninstall(name), ct);
+        RunOrThrow(backend == TunnelBackend.OfficialWireGuard ? OfficialWireGuard.Uninstall(name) : TunnelCommands.Uninstall(name), ct);
 
     /// <summary>Copia el motor a la carpeta protegida (pide UAC). Se hace una vez, antes de la primera conexión.</summary>
     public Task InstallEngineAsync(string sourceDir, string destDir, IReadOnlyDictionary<string, string> sha256ByFile, CancellationToken ct = default) =>
