@@ -42,6 +42,16 @@ public sealed class DnsProxy : IDisposable
     /// <param name="forward">Reenvio de lo no bloqueado; por defecto DoH. Las pruebas pasan uno propio y <c>port</c> = 0 (puerto libre).</param>
     public static DnsProxy? TryStart(DomainFilter filter, LogBuffer log, Func<byte[], CancellationToken, Task<byte[]?>>? forward = null, int port = 53)
     {
+        // Con puerto 0 el sistema elige el UDP, pero ese mismo numero puede estar ocupado o reservado en TCP: se prueba con otro.
+        const int attempts = 20;
+        if (port != 0) return TryStartOnce(filter, log, forward, port, quiet: false);
+        for (var i = 1; i < attempts; i++)
+            if (TryStartOnce(filter, log, forward, 0, quiet: true) is { } proxy) return proxy;
+        return TryStartOnce(filter, log, forward, 0, quiet: false);
+    }
+
+    private static DnsProxy? TryStartOnce(DomainFilter filter, LogBuffer log, Func<byte[], CancellationToken, Task<byte[]?>>? forward, int port, bool quiet)
+    {
         UdpClient? udp = null;
         TcpListener? tcp = null;
         try
@@ -57,7 +67,7 @@ public sealed class DnsProxy : IDisposable
         {
             udp?.Dispose();
             tcp?.Stop();
-            log.Error($"No se pudo abrir el filtro DNS local (127.0.0.1:{port}, error {ex.SocketErrorCode}); otro programa usa ese puerto");
+            if (!quiet) log.Error($"No se pudo abrir el filtro DNS local (127.0.0.1:{port}, error {ex.SocketErrorCode}); otro programa usa ese puerto");
             return null;
         }
     }

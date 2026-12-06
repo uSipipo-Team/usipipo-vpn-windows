@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Window
     x:Class="UsipipoVpn.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -10,6 +10,7 @@
 
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -50,6 +51,13 @@
             </TitleBar.RightHeader>
         </TitleBar>
 
-        <Frame x:Name="ContentFrame" Grid.Row="1" />
+        <InfoBar x:Name="UpdateBar" Grid.Row="1" Severity="Informational" IsOpen="False" IsClosable="True" Margin="16,0,16,8"
+                 AutomationProperties.AutomationId="UpdateBar">
+            <InfoBar.ActionButton>
+                <Button x:Name="UpdateButton" Content="Descargar" Click="Update_Click" AutomationProperties.AutomationId="UpdateDownload" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <Frame x:Name="ContentFrame" Grid.Row="2" />
     </Grid>
 </Window>
